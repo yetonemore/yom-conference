@@ -1,6 +1,6 @@
 # Contributing
 
-YOM Conference Room is a Developer Preview under Apache-2.0. Issues and pull requests go to [yetonemore/yom-conference](https://github.com/yetonemore/yom-conference). Product context is on <https://yetonemore.com/conference-room/>.
+Conference Room (`yom-conference`) is a Developer Preview under Apache-2.0. Use Python 3.11. Issues and pull requests go to [yetonemore/yom-conference](https://github.com/yetonemore/yom-conference). Product context is on <https://yetonemore.com/conference-room/>.
 
 ## Before you open a pull request
 
@@ -25,7 +25,7 @@ YOM Conference Room is a Developer Preview under Apache-2.0. Issues and pull req
 
 By contributing, you agree that your contribution is licensed under the Apache License, Version 2.0, the same as the rest of this repository. Do not add a dependency whose licence is incompatible with Apache-2.0 (GPL or AGPL, for example) without opening an issue first.
 
-The YOM names and logos are brand marks of Yet One More. A pull request that redraws them needs an explicit note in the description.
+The YOM names and logos are brand marks of Nikita Yu. A pull request that redraws them needs an explicit note in the description.
 
 ## Security reports
 

@@ -6,7 +6,7 @@
 
 ## Report a problem
 
-Open a private security report on GitHub for [yetonemore/yom-conference](https://github.com/yetonemore/yom-conference). Please include the version (`conference --version`), the bind address (`127.0.0.1` or wider), whether a reverse proxy sits in front, and a request trace with tokens removed.
+Open a private security report on GitHub for [yetonemore/yom-conference](https://github.com/yetonemore/yom-conference), or email [dev@yetonemore.com](mailto:dev@yetonemore.com). Please include the version (`conference --version`), the bind address (`127.0.0.1` or wider), whether a reverse proxy sits in front, and a request trace with tokens removed.
 
 Do not file a public issue that contains a token, a Gateway client secret, a session cookie, or a packet that includes private source.
 
@@ -33,7 +33,7 @@ Do not file a public issue that contains a token, a Gateway client secret, a ses
 ## What this preview does not do
 
 - It does not authenticate more than one operator. Anyone who has the unlock token is the operator.
-- It does not sandbox a model CLI. Room isolation is the Gateway's or Yom Remote's job. Conference refuses to treat a non-room-capable surface as a room seat, and it does not pass a flag that skips permission prompts.
+- It does not sandbox a model CLI. Room isolation is Yom Remote's job. Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Conference refuses to treat a non-room-capable agent CLI as a room seat, and it does not pass a flag that skips permission prompts.
 - It does not proxy one person's model subscription to other people. The Gateway token you create should be read, dispatch, and stop only, for your own Gateway.
 - It does not encrypt `sessions/` or `logs/` at rest. Those files contain the brainstorm. Protect the disk. `logs/minutes/` is not gitignored; review and exclude private output before staging.
 - It does not discover every secret in arbitrary prompts or replies. Anonymity strips identities, not all sensitive content. Never Send filtering depends on the operator's patterns and context tags.

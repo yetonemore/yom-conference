@@ -15,11 +15,11 @@ unlock → new session → round → your keep/drop → next round
 ```
 
 1. **Unlock.** `POST /unlock` checks the access token or a one-time code. The cookie is a random id. The server stores only a hash. Restart does not sign you out until `session_ttl_s` (default 7 days).
-2. **New session.** You set the question, anonymity, the seat list (at most `max_experts`, default 5), an optional chair, and optional template fields (preamble, secretary default, label format).
+2. **New session.** You set the question, anonymity, the seat list (at most `max_experts`, default 5), an optional chair, and optional template fields (preamble, minutes guidance, label format). The minutes-guidance box on the form is still labeled Secretary default; it is standing instruction for the minutes, not a separate role.
 3. **Round.** The runner builds a packet for each seat, applying its context-access and Never Send policies, and asks the seats in parallel in the background. The page returns immediately and refreshes seat state. Cancel is per seat or for the whole round.
 4. **Curation.** You keep or drop each take. The next round is refused until the previous round is curated. A timed-out, empty, or errored take is FAILED and is not sent back to the panel as an answer.
-5. **Chair synthesis.** Optional. One selected seat writes a synthesis from the kept record. The screen labels this Chair Synthesis. Templates call the same job a secretary summary: decisions, dissent, and open questions. You can export it as markdown. The chair does not run by itself between rounds.
-6. **Minutes.** The stenographer writes markdown under `paths.artifacts_dir` (default `logs/minutes`). File names include `CONFERENCE_MACHINE` (default `local`). A resource log line per finished round goes to `paths.resource_log_dir`.
+5. **Chair synthesis.** Optional. One selected seat writes a chair synthesis from the kept record. The screen labels this Chair Synthesis: decisions, dissent, and open questions. You can export it as markdown. The chair does not run by itself between rounds.
+6. **Minutes.** Conference writes markdown minutes under `paths.artifacts_dir` (default `logs/minutes`). File names include `CONFERENCE_MACHINE` (default `local`). A resource log line per finished round goes to `paths.resource_log_dir`.
 
 A crash or restart marks any seat that was still running as FAILED and stops its Gateway dispatch when it can. You press the button again. There is no job queue that continues on its own.
 
@@ -34,7 +34,7 @@ A seat is an `Expert`: a `kind` plus non-secret `options`. The round loop does n
 | `gateway` | Shipped, opt-in | HTTPS client to YOM Gateway control API. |
 | `relay` | Shipped as a paste seat | You copy a self-contained transcript into a web chat and paste the reply back. |
 
-The room does not launch a model CLI itself. Local agent programs (Claude, Grok, Qwen, Gemini, and others) are reached through YOM Gateway or Yom Remote room mode, which supplies the empty working folder and the permission mode. Conference only sends the packet and reads the text.
+The room does not launch a model CLI itself. Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Those machines supply the working folder and the permission mode. Conference only sends the packet and reads the text.
 
 Gateway calls:
 
@@ -44,7 +44,7 @@ Gateway calls:
 - `POST /control/v1/dispatch/{id}/stop` on cancel or deadline
 - `GET /control/v1/machines` for the picker
 
-A surface the Gateway marks `room_capable: false` is not offered for a room-mode seat. If no surface advertises the capability field, only dedicated `room-*` ids are offered as a legacy fallback. Credentials are `CONFERENCE_GATEWAY_URL` and `CONFERENCE_GATEWAY_TOKEN` in the environment, not in `config.yaml`. Real calls also require `CONFERENCE_PROVIDER_MODE=live`; mock mode substitutes mock answers.
+An agent CLI the Gateway marks `room_capable: false` is not offered for a room-mode seat. If no connected agent advertises the capability field, only dedicated `room-*` ids are offered as a legacy fallback. Credentials are `CONFERENCE_GATEWAY_URL` and `CONFERENCE_GATEWAY_TOKEN` in the environment, not in `config.yaml`. Real calls also require `CONFERENCE_PROVIDER_MODE=live`; mock mode substitutes mock answers.
 
 ## Round orchestration
 
@@ -59,7 +59,7 @@ What the panel must not see:
 - the unlock token, Gateway token, or assertion secret
 - another seat's private options
 - tool output from the Gateway host (room mode is supposed to refuse that)
-- a seat's own display name, model id, or surface id when anonymity is on
+- a seat's own display name, model id, or `surface_id` when anonymity is on
 
 The supervisor view is the opposite: you always see the alias, the model, and whether redaction changed the text.
 
@@ -71,10 +71,10 @@ When it is on, code — not a line in the prompt — builds the copy the other s
 
 - Leading or trailing signature lines that are only this seat's own names are removed, including a line wrapped in markdown emphasis.
 - This seat's own names are replaced, as whole words, with `Expert N`.
-- Names come from the display name, the model id, and the surface id. A vendor prefix inside an id is not a separate name. Other seats' names stay, so a debate about vendors stays intact.
+- Names come from the display name, the model id, and the `surface_id`. A vendor prefix inside an id is not a separate name. Other seats' names stay, so a debate about vendors stays intact.
 - If redaction leaves nothing, the take is FAILED. You still have the original.
 
-An identity pack adds more patterns. The file `identity_packs/example_prefixes.yaml` strips short role prefixes (`GRK:`, `GB/Reviewer:`, and the same shape for other codes) and a dense pasted header. `anonymity.identity_packs` is empty in the example config, and the engine default is empty. Naming `example_prefixes` is an installation choice. It is not applied to a stock session.
+An identity pack adds more patterns. The file `identity_packs/example_prefixes.yaml` strips short role prefixes. Neutral examples of that shape are `[Model A]:` and `Reviewer:`. It also strips a dense pasted header. `anonymity.identity_packs` is empty in the example config, and the engine default is empty. Naming `example_prefixes` is an installation choice. It is not applied to a stock session.
 
 `never_redact` on a session is a list of phrases anonymity must leave untouched.
 

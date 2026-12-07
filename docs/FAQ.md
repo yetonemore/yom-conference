@@ -14,7 +14,7 @@ Yes. Mock mode and LiteLLM seats are the standalone product. Leave `gateway.opt_
 
 ## How do Grok, Claude, Qwen, and Gemini join?
 
-Two supported ways. Put a LiteLLM model string on a `model` seat and supply that vendor's API key. Or run [YOM Gateway](https://yetonemore.com/yom-gateway/), give Conference a read/dispatch/stop token, and tick the surfaces the Gateway lists as room-capable. Conference does not store those vendors' login tokens and does not automate a web chat.
+Two supported ways. Put a LiteLLM model string on a `model` seat and supply that vendor's API key. Or run [YOM Gateway](https://yetonemore.com/yom-gateway/), give Conference a read/dispatch/stop token, and tick the connected agents the Gateway lists as room-capable. Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Conference does not store those vendors' login tokens and does not automate a web chat.
 
 ## What does anonymity actually hide?
 
@@ -34,11 +34,11 @@ Yes. Proxy to `127.0.0.1` and the port in `.env`. Add that proxy's address to `s
 
 ## What Python version should I pin?
 
-3.11. The dependency pin is `litellm>=1.109.1,<1.110.0`. Do not float LiteLLM past that range and expect this preview's tests to match. `pytest -q` is the check. It does not need a key.
+Use Python 3.11 for this preview. Newer versions are not covered by the documented dependency validation. The dependency pin is `litellm>=1.109.1,<1.110.0`. Do not float LiteLLM past that range and expect this preview's tests to match. Install with `pip install -e ".[dev]"`. `pytest -q` is the check. It does not need a key.
 
 ## The new-session page shows no Gateway seats. Is that a failure?
 
-No. That is the default. Seats appear only when `gateway.opt_in_accepted` is true and both `CONFERENCE_GATEWAY_URL` and `CONFERENCE_GATEWAY_TOKEN` are set to a usable HTTPS Gateway. Non-room-capable surfaces are omitted; eligible but offline surfaces are disabled. If the Gateway cannot be reached, the page shows an error and no Gateway offers. Older Gateways with no `room_capable` fields are limited to dedicated `room-*` surfaces. Set `CONFERENCE_PROVIDER_MODE=live` to call them; mock mode still returns mock answers.
+No. That is the default. Seats appear only when `gateway.opt_in_accepted` is true and both `CONFERENCE_GATEWAY_URL` and `CONFERENCE_GATEWAY_TOKEN` are set to a usable HTTPS Gateway. Non-room-capable agent CLIs are omitted; eligible but offline connected agents are disabled. If the Gateway cannot be reached, the page shows an error and no Gateway offers. Older Gateways with no `room_capable` fields are limited to dedicated `room-*` agent CLIs. Set `CONFERENCE_PROVIDER_MODE=live` to call them; mock mode still returns mock answers. Gateway routes requests to eligible agent profiles running on connected Yom Remote machines.
 
 ## What is in scope for this preview, and what is not?
 

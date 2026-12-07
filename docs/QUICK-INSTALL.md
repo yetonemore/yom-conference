@@ -1,10 +1,10 @@
 # Quick install
 
-**Developer Preview.** These steps run YOM Conference Room on one machine, first with mock seats, then with real models, then behind [YOM Gateway](https://yetonemore.com/yom-gateway/).
+**Developer Preview.** These steps run Conference Room (`yom-conference`) on one machine, first with mock seats, then with real models, then behind [YOM Gateway](https://yetonemore.com/yom-gateway/).
 
 [Product page](https://yetonemore.com/conference-room/) · [Source repository](https://github.com/yetonemore/yom-conference) · [Security](../SECURITY.md)
 
-You need Python 3.11 or newer. The pinned LiteLLM range is tested on 3.11. A newer interpreter may fail to build that pin.
+Use Python 3.11 for this preview. Newer versions are not covered by the documented dependency validation. The pinned LiteLLM range is tested on 3.11. Install with `pip install -e ".[dev]"`.
 
 ## 1. Install
 
@@ -97,7 +97,7 @@ Two different jobs. You can do either, or both.
 
 ### A. Gateway as a participant (seats)
 
-The Gateway is where Grok, Claude, Qwen, Gemini, and the other configured adapters already run. Conference asks it to run a room-safe turn and waits.
+Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Conference asks for a room-safe turn and waits. Models and agent CLIs do not run inside Gateway.
 
 1. On the Gateway, create a client token with only read, dispatch, and stop.
 2. In `.env`:
@@ -109,7 +109,7 @@ The Gateway is where Grok, Claude, Qwen, Gemini, and the other configured adapte
 
    The URL must be HTTPS. An ordinary cleartext URL disables the Gateway client; `.test` and `.invalid` hosts are reserved for test fakes.
 3. In `config.yaml` set `gateway.opt_in_accepted: true` after you have read the terms of the accounts you are connecting. Set `CONFERENCE_PROVIDER_MODE=live` to make real calls; mock mode substitutes mock answers even for Gateway seats.
-4. Restart `conference serve`. The new-session screen lists eligible Gateway surfaces. Tick the live room-capable ones; older Gateways without capability fields offer only dedicated `room-*` surfaces.
+4. Restart `conference serve`. The new-session screen lists eligible connected agents. Tick the live room-capable ones; older Gateways without capability fields offer only dedicated `room-*` agent CLIs.
 
 Details of room isolation (empty working folder, no permission-bypass flag, no phone notification) are in [PARTICIPANTS.md](PARTICIPANTS.md).
 

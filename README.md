@@ -1,10 +1,10 @@
-# YOM Conference Room
+# Conference Room
 
-**Developer Preview.** This repository is an early public build of YOM Conference Room, part of [Yet One More](https://yetonemore.com/conference-room/). APIs, defaults, and the Gateway wire contract can still change. Do not point an untrusted network at it. Read [SECURITY.md](SECURITY.md) before you bind anything other than loopback.
+**Developer Preview.** Repository: [`yom-conference`](https://github.com/yetonemore/yom-conference). This is an early public build of Conference Room, part of [Yet One More](https://yetonemore.com/conference-room/). APIs, defaults, and the Gateway wire contract can still change. Do not point an untrusted network at it. Read [SECURITY.md](SECURITY.md) before you bind anything other than loopback.
 
-YOM Conference Room is a human-gated brainstorm room. Several models answer the same question in a structured round. You keep or drop each answer. A stenographer writes markdown minutes. Nothing is sent to the next round until you say so.
+Conference Room is a human-gated brainstorm room. Several models answer the same question in a structured round. You keep or drop each answer. The room writes markdown minutes. Nothing is sent to the next round until you say so.
 
-You can seat models you call directly (API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM) and, optionally, models reached through [YOM Gateway](https://yetonemore.com/yom-gateway/): Grok, Claude, Qwen, Gemini, and any other surface the Gateway already knows how to run. Anonymity is optional and per session. A chair seat can write a synthesis (a secretary summary) after you have curated the round.
+You can seat models you call directly (API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM). Gateway routes requests to eligible agent profiles running on connected Yom Remote machines — Grok, Claude, Qwen, Gemini, and the other agent CLIs those machines already run. Anonymity is optional and per session: it removes configured participant identities from the answers sent back to the panel, and you still see who wrote each answer. A chair seat can write a chair synthesis after you have curated the round.
 
 The phone page is the product. There is no separate app to install.
 
@@ -14,13 +14,13 @@ The phone page is the product. There is no separate app to install.
 2. The room sends a packet to every seat in parallel, filtered for that seat's context-access policy.
 3. You read every answer with the author's name visible to you.
 4. You keep or drop. The next packet contains what you kept.
-5. When you want a single write-up, you ask the chair. The minutes stay on disk as markdown.
+5. When you want a single write-up, you ask for chair synthesis. The minutes stay on disk as markdown.
 
 If anonymity is on, the copy that goes back to the panel has that seat's own names removed. Your screen still shows who wrote what. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Try it on this machine
 
-Python 3.11 or newer. Full steps are in [docs/QUICK-INSTALL.md](docs/QUICK-INSTALL.md).
+Use Python 3.11 for this preview. Newer versions are not covered by the documented dependency validation. Full steps are in [docs/QUICK-INSTALL.md](docs/QUICK-INSTALL.md).
 
 ```bash
 python -m venv .venv
@@ -41,7 +41,7 @@ Open `http://127.0.0.1:8080`. Mock mode needs no API key. `pytest -q` runs the s
 |-----|------|
 | Mock | Development. No network calls. |
 | LiteLLM model rows in `config.yaml` | Your own API keys, OpenRouter, or a local OpenAI-compatible server. |
-| YOM Gateway | Subscriptions and local agent CLIs the Gateway already runs, with optional room isolation. |
+| YOM Gateway | Gateway routes requests to eligible agent profiles running on connected Yom Remote machines, with optional room isolation. |
 | Relay | Paste a self-contained transcript into a web chat and paste the reply back. |
 
 Gateway seats stay hidden until you set `gateway.opt_in_accepted: true` and provide `CONFERENCE_GATEWAY_URL` plus `CONFERENCE_GATEWAY_TOKEN`. The Gateway URL must be HTTPS.
@@ -62,8 +62,8 @@ Product page: <https://yetonemore.com/conference-room/>
 
 Source: <https://github.com/yetonemore/yom-conference>
 
-Gateway (preview held pending security hardening): <https://yetonemore.com/yom-gateway/>
+Gateway (source held for security review): <https://yetonemore.com/yom-gateway/>
 
 ## Licence
 
-Apache-2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The YOM names and logos are brand marks of Yet One More and are not covered by Apache-2.0.
+Apache-2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The YOM names and logos are brand marks of Nikita Yu and are not covered by Apache-2.0.
