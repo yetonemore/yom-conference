@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{% if template %}Edit {{ template.name }}{% else %}New Template{% endif %} — Conference{% endblock %}
+{% block heading %}{% if template %}Edit Template{% else %}New Template{% endif %}{% endblock %}
+{% block content %}
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+{% set tpl = template %}
+
+<form method="post"
+      action="{% if tpl %}{{ p('/templates/' ~ tpl.id) }}{% else %}{{ p('/templates') }}{% endif %}"
+      class="tpl-form">
+  <div class="setup-grid">
+    <div class="setup-main">
+      {% if tpl %}
+      <label for="tpl-id">Id</label>
+      <input id="tpl-id" type="text" value="{{ tpl.id }}" readonly>
+      <p class="meta mb-8">The id is fixed after creation — it is the import/export key.</p>
+      {% else %}
+      <label for="tpl-id">Id (slug: lowercase letters, digits, - and _)</label>
+      <input id="tpl-id" name="id" type="text" required maxlength="64" placeholder="my-review-recipe">
+      {% endif %}
+
+      <label for="tpl-name">Name</label>
+      <input id="tpl-name" name="name" type="text" required maxlength="120"
+             value="{{ tpl.name if tpl else '' }}" placeholder="Architecture review">
+
+      <label for="tpl-description">Description</label>
+      <textarea id="tpl-description" name="description" rows="2"
+                placeholder="What this recipe is for.">{{ tpl.description if tpl else '' }}</textarea>
+
+      <label for="tpl-preamble">Opening preamble</label>
+      <textarea id="tpl-preamble" name="opening_preamble" rows="4"
+                placeholder="You are a panel of senior reviewers…">{{ tpl.opening_preamble if tpl else '' }}</textarea>
+
+      <label for="tpl-rules">Procedure rules</label>
+      <textarea id="tpl-rules" name="procedure_rules" rows="4"
+                placeholder="State claims with evidence. Flag dissent explicitly…">{{ tpl.procedure_rules if tpl else '' }}</textarea>
+
+      <label for="tpl-secretary">Secretary default</label>
+      <textarea id="tpl-secretary" name="secretary_default" rows="2"
+                placeholder="Track decisions, dissent and open questions.">{{ tpl.secretary_default if tpl else '' }}</textarea>
+
+      <label for="tpl-output">Output artifact template</label>
+      <textarea id="tpl-output" name="output_artifact_template" rows="4"
+                placeholder="# Decision record&#10;## Context …">{{ tpl.output_artifact_template if tpl else '' }}</textarea>
+
+      <label for="tpl-panel">Default panel (YAML/JSON list of slots with <code>role</code> and <code>preferred</code>)</label>
+      <textarea id="tpl-panel" name="default_panel" rows="5"
+                placeholder="- role: architect&#10;  preferred: local">{% if tpl and tpl.default_panel %}{{ tpl.default_panel | tojson(indent=2) }}{% endif %}</textarea>
+    </div>
+
+    <div class="setup-side">
+      <label for="tpl-mode">Context mode</label>
+      <select id="tpl-mode" name="context_mode">
+        {% set mode = tpl.context_mode.value if tpl else '0' %}
+        <option value="0"{% if mode == '0' %} selected{% endif %}>0 — Blind</option>
+        <option value="1"{% if mode == '1' %} selected{% endif %}>1 — Context Pack</option>
+        <option value="1.5"{% if mode == '1.5' %} selected{% endif %}>1.5 — Pack + Lookups</option>
+        <option value="2a"{% if mode == '2a' %} selected{% endif %}>2a — Live read/probe</option>
+        <option value="2b"{% if mode == '2b' %} selected{% endif %}>2b — Live write</option>
+      </select>
+
+      <label for="tpl-write">Write policy</label>
+      <select id="tpl-write" name="write_policy">
+        {% set wp = tpl.write_policy.value if tpl else 'none' %}
+        <option value="none"{% if wp == 'none' %} selected{% endif %}>none</option>
+        <option value="designated_writer"{% if wp == 'designated_writer' %} selected{% endif %}>designated_writer</option>
+        <option value="isolated_branches"{% if wp == 'isolated_branches' %} selected{% endif %}>isolated_branches</option>
+      </select>
+
+      <label for="tpl-format">Packet format</label>
+      <select id="tpl-format" name="packet_format">
+        {% set pf = tpl.packet_format.value if tpl else 'combined' %}
+        <option value="combined"{% if pf == 'combined' %} selected{% endif %}>combined</option>
+        <option value="per_take"{% if pf == 'per_take' %} selected{% endif %}>per_take</option>
+      </select>
+
+      <div class="toggle-row">
+        <label for="tpl-anon">Anonymity on by default</label>
+        <input type="checkbox" name="anonymity_default" value="on" id="tpl-anon"
+               {% if not tpl or tpl.anonymity_default %}checked{% endif %}>
+      </div>
+
+      <label for="tpl-chair">Chair default (seat number, <code>gw:machine~surface</code> or <code>relay:1</code>; blank = none)</label>
+      <input id="tpl-chair" name="chair_default" type="text"
+             value="{{ tpl.chair_default if tpl else '' }}" placeholder="1">
+
+      <div class="setup-numbers">
+        <label for="tpl-rounds">Max rounds
+          <input id="tpl-rounds" name="max_rounds" type="number" min="1" max="50"
+                 value="{{ tpl.max_rounds if tpl else 10 }}">
+        </label>
+        <label for="tpl-verbatim">Verbatim window
+          <input id="tpl-verbatim" name="verbatim_rounds" type="number" min="0" max="20"
+                 value="{{ tpl.verbatim_rounds if tpl else 2 }}">
+        </label>
+        <label for="tpl-timeout">Per-seat timeout (s, blank = engine default)
+          <input id="tpl-timeout" name="per_seat_timeout_s" type="number" min="1" max="1200"
+                 value="{{ tpl.per_seat_timeout_s if tpl and tpl.per_seat_timeout_s else '' }}">
+        </label>
+      </div>
+
+      <label for="tpl-never-send">Never Send — one phrase per line, or <code>re:&lt;pattern&gt;</code></label>
+      <textarea id="tpl-never-send" name="never_send" rows="3"
+                placeholder="ACME-SECRET">{% if tpl %}{{ tpl.never_send|join('\n') }}{% endif %}</textarea>
+
+      <label for="tpl-never-redact">Never Redact — one phrase per line</label>
+      <textarea id="tpl-never-redact" name="never_redact" rows="2"
+                placeholder="Acme Widget">{% if tpl %}{{ tpl.never_redact|join('\n') }}{% endif %}</textarea>
+
+      <div class="mt-16 setup-submit">
+        <button type="submit">{% if tpl %}Save template{% else %}Create template{% endif %}</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<a href="{{ p('/templates') }}" class="meta mt-8 back-link">← Back to templates</a>
+{% endblock %}

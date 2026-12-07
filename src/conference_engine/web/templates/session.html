@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Session — {{ session.prompt[:30] }}{% endblock %}
+{% block head %}
+{% if provider_running %}
+<noscript><meta http-equiv="refresh" content="2"></noscript>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{# BL-025: the whole mutable region is `_session_body.html`, which htmx swaps
+   in place. This template is only the page shell around it — anything added
+   here instead of in the partial will NOT update after a curation tap. #}
+{% include "_session_body.html" %}
+
+<a href="{{ p('/') }}" class="meta mt-16" style="display:block;text-align:center;padding-bottom:1.25rem">← All sessions</a>
+{% endblock %}

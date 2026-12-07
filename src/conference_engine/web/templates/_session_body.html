@@ -1,0 +1,592 @@
+{#
+  BL-025/M8: the swappable session body.
+
+  Everything htmx replaces lives inside `#session-body`. Two rules for anyone
+  editing this file:
+
+  1. **Every hx-driven form must stay inside this div.** The swap is
+     `outerHTML` on `#session-body`; a control outside it survives the swap and
+     goes stale.
+  2. **This partial is rendered on its own** for HX requests (no `base.html`,
+     no `<!DOCTYPE>`). Anything it needs must come from `_session_context()` in
+     `routes.py` — there is no second place that builds this context.
+
+  Curation contract (cr09): the Keep/Drop control IS the old exclude_seats
+  checkbox — unchecked = Keep (nothing posted), checked = Drop
+  (exclude_seats=<seat>). Excuse stays a separate excuse_seats checkbox.
+  Same field names, same values, so the no-JS form, htmx and the server all
+  agree without a line of route code changing.
+
+  Slice B: takes render through the safe markdown filter (`render_md`), with
+  a per-take Raw toggle and copy buttons. The workspace splits into a rail
+  (prompt, pack, minutes, history) and a main column (takes + actions); on a
+  phone CSS puts the main column first so takes start above the fold.
+#}
+{% import "_macros.html" as m %}
+<div id="session-body"
+  {% if provider_running %}
+  hx-get="{{ p('/sessions/' ~ session.id ~ '/live') }}" hx-trigger="every 2s" hx-target="#session-body" hx-swap="outerHTML"
+  {% endif %}
+>
+
+<!-- Compact status strip: the <h1> lives in base.html's app bar, this
+     fragment is swapped by htmx and must not carry a second one. -->
+<div class="session-strip">
+  <span class="badge badge-mode">{{ mode_badge }}</span>
+  <span class="badge badge-{{ session.status.value }}">{{ session.status.value }}</span>
+  <span class="meta strip-round">Round {{ session.current_round_number }}/{{ session.max_rounds }}</span>
+  <span class="meta strip-chair">
+    {% if session.chair_seat %}Chair: Seat {{ session.chair_seat }}{% else %}No chair{% endif %}
+  </span>
+  <form hx-post="{{ p('/sessions/' ~ session.id ~ '/anonymity') }}" {{ m.hx() }}
+        method="post" action="{{ p('/sessions/' ~ session.id ~ '/anonymity') }}"
+        class="strip-anon">
+    <button type="submit" class="toggle toggle-sm {{ 'on' if session.anonymity }}" aria-label="Toggle anonymity"></button>
+    <span class="meta">Anonymity {{ "ON" if session.anonymity else "OFF" }}</span>
+  </form>
+</div>
+
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+{% if artifacts %}
+<div class="card" style="border-left:0.1875rem solid var(--success)">
+  <h3>✓ Minutes written</h3>
+  <p class="meta" style="font-size:0.85rem">Saved to <code>{{ artifacts.dir }}/</code> (not committed — commit is a human action):</p>
+  <ul style="font-size:0.8rem;margin:0.375rem 0 0;padding-left:1.125rem">
+    {% for f in artifacts.files %}<li><code>{{ f }}</code></li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="session-workspace">
+
+<!-- Rail: everything the supervisor reads *about* the round. On a phone this
+     whole column sits below the takes (CSS order), collapsible by drawer. -->
+<aside class="session-rail">
+
+<details class="card card-tight session-prompt" open>
+  <summary>Prompt</summary>
+  <p class="prompt-text">{{ session.prompt }}</p>
+</details>
+
+<!-- Anonymity toggle (full explanation; the strip carries the compact one) -->
+<form hx-post="{{ p('/sessions/' ~ session.id ~ '/anonymity') }}" {{ m.hx() }}
+      method="post" action="{{ p('/sessions/' ~ session.id ~ '/anonymity') }}"
+      class="card card-tight">
+  <div class="toggle-row" style="padding:0">
+    <span style="font-size:0.9rem">Anonymity {{ "ON" if session.anonymity else "OFF" }}</span>
+    <button type="submit" class="toggle {{ 'on' if session.anonymity }}" aria-label="Toggle anonymity"></button>
+  </div>
+  {# BL-022: say what the toggle actually controls, so seeing aliases here
+     while it reads ON is not mistaken for a leak. #}
+  <p class="meta" style="font-size:0.75rem;margin:0.375rem 0 0">
+    {% if session.anonymity %}
+      Experts see each other as “Expert N”. You always see who said what.
+    {% else %}
+      Experts see each other as Seat N · display name. Nobody is asked to name itself.
+    {% endif %}
+  </p>
+</form>
+
+<!-- Slice A: attached Context Pack — supervisor inspection copy. Seats get
+     the egress-filtered, nonce-framed render, never this card. -->
+{% if context_pack %}
+<details class="card card-tight">
+  <summary>Context Pack — {{ context_pack.title or context_pack.id }} ({{ context_pack.items|length }} item{{ "s" if context_pack.items|length != 1 }})</summary>
+  <p class="meta pack-meta">id <code>{{ context_pack.id }}</code> · sha256 <code>{{ context_pack.sha256[:12] }}</code></p>
+  {% for item in context_pack.items %}
+  <div class="pack-item">
+    <div class="card-header">
+      <strong>{{ item.label or "(unlabelled)" }}</strong>
+      <span class="badge">{{ "Summary" if item.kind.value in ["summary", "image_desc"] else "Verbatim" }}</span>
+      {% if item.untrusted %}<span class="badge badge-summarizing">untrusted</span>{% endif %}
+    </div>
+    <p class="meta pack-meta">
+      {{ item.kind.value }}{% if item.source_ref %} · {{ item.source_ref }}{% endif %}
+      · tags: {{ item.egress_tags|join(", ") if item.egress_tags else "—" }}
+    </p>
+    <details class="pack-preview">
+      <summary>Preview</summary>
+      <pre class="pack-content">{{ item.content[:2000] }}{% if item.content|length > 2000 %}…{% endif %}</pre>
+    </details>
+  </div>
+  {% endfor %}
+</details>
+{% endif %}
+
+<!-- Slice A: structured rolling minutes (supervisor view — real labels) -->
+{% if structured_minutes %}
+<details class="card card-tight">
+  <summary>Structured Rolling Minutes</summary>
+  {% for block in structured_minutes %}
+  <div class="minutes-round">
+    <strong>Round {{ block.round }}</strong>
+    <pre class="minutes-lines">{{ block.lines|join("\n") }}</pre>
+  </div>
+  {% endfor %}
+</details>
+{% endif %}
+
+{% if egress_notes %}
+<div class="card card-tight egress-note">
+  <h3>Egress audit</h3>
+  {% for note in egress_notes %}
+  <p class="meta">Round {{ note.round }}: {{ note.count }} omission/redaction event(s) for seat(s) {{ note.seats|join(", ") }}. Metadata only — matched text is never logged.</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if session.never_send.blocked_patterns or session.never_redact %}
+<p class="meta mb-8">
+  Guards: {{ session.never_send.blocked_patterns|length }} Never Send rule(s){% if session.never_redact %} · Never Redact: {{ session.never_redact|join(", ") }}{% endif %}
+</p>
+{% endif %}
+
+<!-- Round history (older rounds, collapsed) -->
+{% if session.rounds|length > 1 %}
+<h2>History</h2>
+{% for rnd in session.rounds[:-1]|reverse %}
+<details class="card card-tight">
+  <summary>
+    Round {{ rnd.number }} — {{ rnd.kept_takes|length }} kept
+    {% if rnd.curation and rnd.curation.comment %} · "{{ rnd.curation.comment[:30] }}"{% endif %}
+    {% if rnd.egress_audit %} · egress {{ rnd.egress_audit|length }}{% endif %}
+  </summary>
+  {% for take in rnd.takes %}
+  <div class="history-take">
+    <strong>{{ m.expert_name(session, take.seat) }}</strong>
+    <span class="meta" style="font-size:0.75rem">{{ m.expert_meta(session, take.seat) }}</span>
+    <span class="badge badge-{{ take.status.value }}" style="margin-left:0.375rem">{{ take.status.value }}</span>
+    {% if take.status.value == 'failed' %}
+    <div class="take-error" role="alert">{{ take.content }}</div>
+    {% else %}
+    <div class="take-read">
+      <input type="checkbox" class="take-expand" id="take-expand-h{{ rnd.number }}-{{ take.seat }}"
+             aria-label="Read the full take from {{ m.expert_name(session, take.seat) }}">
+      <div class="take-content">
+        <div class="take-md">{{ take.content | render_md }}</div>
+        <pre class="take-raw">{{ take.content }}</pre>
+      </div>
+      <div class="take-tools">
+        <label for="take-expand-h{{ rnd.number }}-{{ take.seat }}" class="take-read-toggle">
+          <span class="take-read-more">Read full ▾</span>
+          <span class="take-read-less">Collapse ▴</span>
+        </label>
+        <input type="checkbox" class="take-raw-toggle" id="take-raw-h{{ rnd.number }}-{{ take.seat }}"
+               aria-label="Show raw markdown of this take">
+        <label for="take-raw-h{{ rnd.number }}-{{ take.seat }}" class="take-raw-label">Raw</label>
+        <button type="button" class="seg-copy-btn" data-copy-text="{{ take.content }}"
+                aria-label="Copy take">⧉ Copy take</button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</details>
+{% endfor %}
+{% endif %}
+
+</aside>
+
+<!-- Main column: the round itself — live seats, takes, curation, actions. -->
+<div class="session-main">
+
+{% if current_round and (needs_curation or current_round.curation) %}
+<div class="layout-toggle" role="group" aria-label="Take layout">
+  <button type="button" class="layout-btn" data-layout-choice="grid" aria-pressed="true">▦ Grid</button>
+  <button type="button" class="layout-btn" data-layout-choice="stack" aria-pressed="false">☰ Stack</button>
+</div>
+{% endif %}
+
+{% if round_running and current_round and session.status.value == "active" %}
+<h2>Round {{ current_round.number }} — In progress</h2>
+{% for take in current_round.takes %}
+{% if take.run_state == "awaiting_relay" %}
+{# Slice B §4: a web-chat relay seat. No provider call happens — the
+   supervisor copies the packet into their own chat and pastes the reply
+   back. The packet is rebuilt server-side on every render (egress-filtered,
+   nonce-framed); it is never stored on the take. #}
+<div class="card relay-card" id="seat-state-{{ take.seat }}" data-run-state="awaiting_relay">
+  <div class="card-header">
+    <strong>{{ m.expert_name(session, take.seat) }}</strong>
+    <span class="badge badge-summarizing">awaiting relay</span>
+  </div>
+  <p class="meta">Web-chat seat — copy the packet into your chat, then paste the reply back here.</p>
+  <div class="relay-actions">
+    <button type="button" class="seg-copy-btn" data-copy-text="{{ relay_packets.get(take.seat, '') }}"
+            aria-label="Copy relay packet">⧉ Copy Relay Packet</button>
+    <a class="btn-sm btn-link" href="{{ p('/sessions/' ~ session.id ~ '/relay/' ~ take.seat ~ '/packet?download=1') }}">⬇ Download .md</a>
+  </div>
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/round/relay/' ~ take.seat) }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/round/relay/' ~ take.seat) }}" {{ m.hx() }}>
+    <label for="relay-content-{{ take.seat }}">Paste the reply</label>
+    <textarea id="relay-content-{{ take.seat }}" name="relay_content" rows="6"
+              placeholder="Paste the model's reply from your web chat…"></textarea>
+    <button type="submit" class="btn-success mt-8">Submit Relay Take</button>
+  </form>
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/round/relay/' ~ take.seat) }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/round/relay/' ~ take.seat) }}" {{ m.hx() }}
+        class="mt-8">
+    <input type="hidden" name="relay_action" value="skip">
+    <button type="submit" class="btn-sm btn-warning">Skip / Mark Failed</button>
+  </form>
+</div>
+{% else %}
+<div class="card" id="seat-state-{{ take.seat }}" data-run-state="{{ take.run_state }}">
+  <div class="card-header">
+    <strong>{{ m.expert_name(session, take.seat) }}</strong>
+    <span class="seat-state">{{ take.run_state or take.status.value }}</span>
+  </div>
+  {% if take.progress %}
+  <p class="meta seat-progress">{{ take.progress }}</p>
+  {% endif %}
+  {% if take.elapsed_s is not none %}
+  <p class="meta">{{ "%.0f"|format(take.elapsed_s) }}s</p>
+  {% endif %}
+  {% if take.run_state in ["queued", "running"] %}
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/round/cancel/' ~ take.seat) }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/round/cancel/' ~ take.seat) }}" {{ m.hx() }}>
+    <button type="submit">Cancel seat</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endfor %}
+<form method="post" action="{{ p('/sessions/' ~ session.id ~ '/round/cancel') }}"
+      hx-post="{{ p('/sessions/' ~ session.id ~ '/round/cancel') }}" {{ m.hx() }}>
+  <button type="submit" class="btn-danger">Cancel round</button>
+</form>
+{% endif %}
+
+<!-- Current round takes + curation -->
+{% if current_round and needs_curation %}
+<h2>Round {{ current_round.number }} — Curate</h2>
+<form hx-post="{{ p('/sessions/' ~ session.id ~ '/curate') }}" {{ m.hx() }}
+      method="post" action="{{ p('/sessions/' ~ session.id ~ '/curate') }}">
+
+  <div class="takes-grid">
+  {% for take in current_round.takes %}
+  {% set failed = take.status.value == 'failed' %}
+  <div class="card take-card{{ ' card-failed' if failed }}">
+    <div class="card-header">
+      <strong>{{ m.expert_name(session, take.seat) }}</strong>
+      {% if failed %}
+      <span class="badge badge-failed">failed</span>
+      {% else %}
+      <span class="meta">{{ m.expert_meta(session, take.seat) }}</span>
+      {% endif %}
+    </div>
+    <div class="take-body">
+      {% if failed %}
+      {# BL-023 / cr09 fix 3: a provider error is not an opinion. Show the
+         error text as provider output, say what happened to the round, and
+         disable every judgement control — the engine already refuses to
+         curate a FAILED take (curation.py), this is the visible half. #}
+      <div class="meta">{{ m.expert_meta(session, take.seat) }}</div>
+      <div class="take-error" role="alert">{{ take.content }}</div>
+      {% if take.identity_redacted %}
+      <p class="meta">identity redacted</p>
+      {% endif %}
+      {% if take.supervisor_only %}
+      <p class="meta">Not sent to the panel: {{ take.supervisor_only }}</p>
+      {% endif %}
+      <p class="meta take-failed-note">Round continued without this seat.</p>
+      {% else %}
+      {# cr09 fix 4: clamp + "read full" instead of a nested scroll box. The
+         expand checkbox has no name — it never reaches the server. Slice B:
+         the content renders as safe markdown; Raw shows the escaped source;
+         the copy button carries the original markdown in data-copy-text. #}
+      <div class="take-read">
+        <input type="checkbox" class="take-expand" id="take-expand-{{ take.seat }}"
+               aria-label="Read the full take from {{ m.expert_name(session, take.seat) }}">
+        <div class="take-content">
+          <div class="take-md">{{ take.content | render_md }}</div>
+          <pre class="take-raw">{{ take.content }}</pre>
+        </div>
+        <div class="take-tools">
+          <label for="take-expand-{{ take.seat }}" class="take-read-toggle">
+            <span class="take-read-more">Read full ▾</span>
+            <span class="take-read-less">Collapse ▴</span>
+          </label>
+          <input type="checkbox" class="take-raw-toggle" id="take-raw-{{ take.seat }}"
+                 aria-label="Show raw markdown of this take">
+          <label for="take-raw-{{ take.seat }}" class="take-raw-label">Raw</label>
+          <button type="button" class="seg-copy-btn" data-copy-text="{{ take.content }}"
+                  aria-label="Copy take">⧉ Copy take</button>
+        </div>
+      </div>
+      {% if take.identity_redacted %}
+      <p class="meta">identity redacted</p>
+      {% endif %}
+      {% if take.supervisor_only %}
+      <p class="meta">Not sent to the panel: {{ take.supervisor_only }}</p>
+      {% endif %}
+      {% endif %}
+      {# One Keep/Drop control, Keep by default. This is the same
+         exclude_seats checkbox the old "Exclude this take" row was:
+         unchecked posts nothing (keep), checked posts exclude_seats=<seat>
+         (drop). role=switch names the checked state honestly. #}
+      <div class="keepdrop">
+        <input type="checkbox" name="exclude_seats" value="{{ take.seat }}"
+               id="drop-{{ take.seat }}" class="keepdrop-input" role="switch"
+               aria-label="Drop this take from {{ m.expert_name(session, take.seat) }}"
+               {% if failed %}disabled{% endif %}>
+        <label for="drop-{{ take.seat }}" class="keepdrop-label">
+          <span class="keepdrop-opt keepdrop-keep">✓ Keep</span>
+          <span class="keepdrop-opt keepdrop-drop">✕ Drop</span>
+        </label>
+      </div>
+      {# A separate, smaller action: excusing removes the seat from the whole
+         session, not just this take. Same excuse_seats field as before. #}
+      <div class="excuse">
+        <input type="checkbox" name="excuse_seats" value="{{ take.seat }}"
+               id="excuse-{{ take.seat }}" class="excuse-input"
+               {% if failed %}disabled{% endif %}>
+        <label for="excuse-{{ take.seat }}" class="excuse-label">
+          <span class="excuse-mark" aria-hidden="true">✓</span> Excuse from session
+        </label>
+      </div>
+      {% if not session.chair_seat %}
+      {# BL-025: promote-chair carries its value as the form's *submitter*. On the
+         native path the browser includes it; whether htmx does is version-
+         sensitive, and a silent drop would make promotion a no-op with no error
+         anywhere. So this button posts for itself, pulls the rest of the form in
+         with hx-include, and states its seat explicitly in hx-vals. A failed
+         seat cannot be promoted (cr09 fix 3). #}
+      <button type="submit" name="promote_chair_seat" value="{{ take.seat }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/curate') }}" {{ m.hx() }}
+        hx-include="closest form"
+        hx-vals='{"promote_chair_seat": "{{ take.seat }}"}'
+        class="btn-sm btn-secondary mt-8" style="width:100%"
+        {% if failed %}disabled{% endif %}>
+        ★ Promote to Chair
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+
+  <!-- Round comment: a textarea, so multi-sentence guidance fits a phone -->
+  <label for="comment">Round comment (optional)</label>
+  <textarea id="comment" name="comment" rows="3" placeholder="Add guidance for next round…"></textarea>
+
+  <button type="submit" class="btn-success mt-8">Apply Curation</button>
+</form>
+
+{% elif current_round and current_round.curation %}
+<!-- Curated round display -->
+<h2>Round {{ current_round.number }} — Curated</h2>
+<div class="takes-grid">
+{% for take in current_round.takes %}
+{% set failed = take.status.value == 'failed' %}
+{# A dropped take used to be dimmed with opacity:0.5 — that halves text
+   contrast (one-dark body text goes 5.8:1 → 2.6:1), so the cue is a dashed
+   card border and the badge stays the status label. FAILED is not a drop:
+   it keeps the warning error card. #}
+<div class="card take-card{{ ' card-failed' if failed }}{{ ' card-dropped' if take.status.value == 'excluded' }}">
+  <div class="card-header">
+    <strong>{{ m.expert_name(session, take.seat) }}</strong>
+    <span class="badge badge-{{ take.status.value }}">{{ take.status.value }}</span>
+  </div>
+  <div class="take-body">
+    <div class="meta" style="font-size:0.75rem">{{ m.expert_meta(session, take.seat) }}</div>
+    {% if failed %}
+    <div class="take-error" role="alert">{{ take.content }}</div>
+    <p class="meta take-failed-note">Round continued without this seat.</p>
+    {% else %}
+    <div class="take-read">
+      <input type="checkbox" class="take-expand" id="take-expand-{{ take.seat }}"
+             aria-label="Read the full take from {{ m.expert_name(session, take.seat) }}">
+      <div class="take-content">
+        <div class="take-md">{{ take.content | render_md }}</div>
+        <pre class="take-raw">{{ take.content }}</pre>
+      </div>
+      <div class="take-tools">
+        <label for="take-expand-{{ take.seat }}" class="take-read-toggle">
+          <span class="take-read-more">Read full ▾</span>
+          <span class="take-read-less">Collapse ▴</span>
+        </label>
+        <input type="checkbox" class="take-raw-toggle" id="take-raw-{{ take.seat }}"
+               aria-label="Show raw markdown of this take">
+        <label for="take-raw-{{ take.seat }}" class="take-raw-label">Raw</label>
+        <button type="button" class="seg-copy-btn" data-copy-text="{{ take.content }}"
+                aria-label="Copy take">⧉ Copy take</button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+</div>
+{% if current_round.curation.comment %}
+<div class="card">
+  <h3>Supervisor comment</h3>
+  <p style="font-size:0.9rem">{{ current_round.curation.comment }}</p>
+</div>
+{% endif %}
+{% endif %}
+
+{# cr09 fix 2: clearance for the sticky bar. The spacer sits before the bar so
+   the last take and Apply Curation rest a full bar-height above it; with the
+   bar's natural position at the document end it still pins to the viewport
+   bottom. scroll-padding-bottom (style.css) covers programmatic scrolls.
+   Both include env(safe-area-inset-bottom) for the home indicator. #}
+{% if session.status.value in ["active", "summarizing", "wrapped"] %}
+<div class="action-bar-spacer" aria-hidden="true"></div>
+{% endif %}
+
+<!-- Action bar -->
+{% if session.status.value == "active" %}
+<div class="action-bar">
+  {% if round_running %}
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/round/cancel') }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/round/cancel') }}" {{ m.hx() }} style="flex:1">
+    <button type="submit" class="btn-danger">Cancel round</button>
+  </form>
+  {% elif not needs_curation %}
+  {# BL-025: a round waits on real provider calls, inline. There is no
+     background task and no polling — the busy label is the honest signal that
+     something is in flight. The CSS busy state also blocks the second tap, but
+     only as a courtesy: the real protection is server-side (BL-015's lock +
+     BL-016's curation gate). #}
+  <form hx-post="{{ p('/sessions/' ~ session.id ~ '/round') }}" {{ m.hx() }}
+        method="post" action="{{ p('/sessions/' ~ session.id ~ '/round') }}" style="flex:1">
+    <button type="submit">
+      <span class="hx-hide-busy">▶ Next Round</span>
+      <span class="hx-show-busy">⏳ Asking experts…</span>
+    </button>
+  </form>
+  {% endif %}
+  {# BL-018/C & SC-03: Mark for summary / Wrap are hidden while provider seats
+     are actively running (Cancel round stays available). When only awaiting_relay
+     seats remain (provider_running is false), they stay available and cleanly
+     cancel the pending relay on transition. #}
+  {% if not provider_running %}
+  <form hx-post="{{ p('/sessions/' ~ session.id ~ '/summarize') }}" {{ m.hx() }}
+        method="post" action="{{ p('/sessions/' ~ session.id ~ '/summarize') }}" style="flex:0.6">
+    <button type="submit" class="btn-warning">Mark for summary</button>
+  </form>
+  <form hx-post="{{ p('/sessions/' ~ session.id ~ '/wrap') }}" {{ m.hx() }}
+        method="post" action="{{ p('/sessions/' ~ session.id ~ '/wrap') }}" style="flex:0.5">
+    <button type="submit" class="btn-danger">Wrap</button>
+  </form>
+  {% endif %}
+</div>
+{% elif session.status.value == "summarizing" %}
+{# Slice C: SUMMARIZING still calls nothing on its own. The honest manual
+   option stays on screen, and the chair below runs only when asked. #}
+{% set cs = session.chair_synthesis %}
+<div class="card">
+  <h3>✎ Marked for summary</h3>
+  <p class="meta">
+    Rounds are closed and the minutes are written.
+    {% if cs is none or cs.status in ["", "failed", "cancelled"] %}
+    The unified summary is <strong>yours to write</strong> — or ask a chair
+    below. Nothing is called automatically (chair seat
+    {{ session.chair_seat or "—" }}).
+    {% elif cs.status == "done" %}
+    The chair synthesis is written below. The handoff is still yours to edit.
+    {% elif cs.status == "awaiting_relay" %}
+    The chair is a web-chat seat — copy its packet and paste the synthesis back.
+    {% else %}
+    A chair is synthesizing the deliberation now.
+    {% endif %}
+  </p>
+</div>
+
+{% if cs is not none and cs.status in ["queued", "running"] %}
+<div class="card chair-card" data-chair-state="{{ cs.status }}">
+  <div class="card-header">
+    <strong>★ Chair Synthesis</strong>
+    <span class="seat-state">{{ cs.status }}</span>
+  </div>
+  <p class="meta">Chair: Seat {{ cs.chair_seat }} · {{ cs.chair_alias }}. Reading the whole deliberation.</p>
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/chair/cancel') }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/chair/cancel') }}" {{ m.hx() }}>
+    <button type="submit" class="btn-danger">Cancel synthesis</button>
+  </form>
+</div>
+{% elif cs is not none and cs.status == "awaiting_relay" %}
+{# The packet is rebuilt server-side on every render (egress-filtered,
+   nonce-framed); it is never stored on the synthesis. #}
+<div class="card relay-card" data-chair-state="awaiting_relay">
+  <div class="card-header">
+    <strong>★ Chair Synthesis — relay</strong>
+    <span class="badge badge-summarizing">awaiting relay</span>
+  </div>
+  <p class="meta">Chair: Seat {{ cs.chair_seat }} · {{ cs.chair_alias }}. Web-chat seat — copy the packet into your chat, then paste the synthesis back here.</p>
+  <div class="relay-actions">
+    <button type="button" class="seg-copy-btn" data-copy-text="{{ chair_relay_packet }}"
+            aria-label="Copy chair packet">⧉ Copy Chair Packet</button>
+    <a class="btn-sm btn-link" href="{{ p('/sessions/' ~ session.id ~ '/chair/packet?download=1') }}">⬇ Download .md</a>
+  </div>
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/chair/relay') }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/chair/relay') }}" {{ m.hx() }}>
+    <label for="chair-relay-content">Paste the synthesis</label>
+    <textarea id="chair-relay-content" name="chair_relay_content" rows="6"
+              placeholder="Paste the chair synthesis from your web chat…"></textarea>
+    <button type="submit" class="btn-success mt-8">Submit Chair Synthesis</button>
+  </form>
+  <form method="post" action="{{ p('/sessions/' ~ session.id ~ '/chair/relay') }}"
+        hx-post="{{ p('/sessions/' ~ session.id ~ '/chair/relay') }}" {{ m.hx() }}
+        class="mt-8">
+    <input type="hidden" name="relay_action" value="skip">
+    <button type="submit" class="btn-sm btn-warning">Skip / Cancel</button>
+  </form>
+</div>
+{% elif cs is not none and cs.status == "done" %}
+{% set chair_can_rerun = true %}
+{% include "_chair_result.html" %}
+{% else %}
+{% if cs is not none and cs.status in ["failed", "cancelled"] %}
+<div class="card chair-card{{ ' card-failed' if cs.status == 'failed' }}" data-chair-state="{{ cs.status }}">
+  <div class="card-header">
+    <strong>★ Chair Synthesis</strong>
+    <span class="badge badge-{{ 'failed' if cs.status == 'failed' else 'excluded' }}">{{ cs.status }}</span>
+  </div>
+  {% if cs.error %}
+  <div class="take-error" role="alert">{{ cs.error }}</div>
+  {% endif %}
+  {% if cs.supervisor_only %}
+  <p class="meta">Not sent to the panel: {{ cs.supervisor_only }}</p>
+  {% endif %}
+  <p class="meta">Nothing was written to the handoff. Run it again, or write the summary yourself.</p>
+</div>
+{% endif %}
+<div class="card chair-card">
+  <div class="card-header"><strong>★ Chair Synthesis</strong></div>
+  <p class="meta">One explicit run. The chair reads the whole deliberation and writes a unified handoff — it is never sent to the other seats.</p>
+  {% include "_chair_form.html" %}
+</div>
+{% endif %}
+
+<div class="action-bar">
+  <form hx-post="{{ p('/sessions/' ~ session.id ~ '/wrap') }}" {{ m.hx() }}
+        method="post" action="{{ p('/sessions/' ~ session.id ~ '/wrap') }}" style="flex:1">
+    <button type="submit" class="btn-danger">Wrap Session</button>
+  </form>
+</div>
+{% elif session.status.value == "wrapped" %}
+<div class="card">
+  <h3>✓ Session wrapped</h3>
+  <p class="meta">{{ session.current_round_number }} rounds completed.</p>
+</div>
+{% if session.chair_synthesis is not none and session.chair_synthesis.status == "done" %}
+{% set chair_can_rerun = false %}
+{% include "_chair_result.html" %}
+{% endif %}
+<div class="action-bar">
+  <form hx-post="{{ p('/sessions/' ~ session.id ~ '/steno') }}" {{ m.hx() }}
+        method="post" action="{{ p('/sessions/' ~ session.id ~ '/steno') }}" style="flex:1">
+    <button type="submit" class="btn-secondary">✎ Rewrite minutes</button>
+  </form>
+</div>
+{% endif %}
+
+</div>{# /session-main #}
+</div>{# /session-workspace #}
+
+</div>

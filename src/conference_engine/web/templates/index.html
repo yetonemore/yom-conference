@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Conference — Sessions{% endblock %}
+{% block content %}
+{# The <h1> lives in base.html's app bar now — one heading per page, with the
+   Appearance button beside it. #}
+<div class="flex-end mb-8">
+  {# BL-026: <a> wrapping <button> is invalid HTML (interactive content nested
+     in an anchor) and behaves inconsistently on mobile browsers. Style the
+     anchor as the button instead. #}
+  <a href="{{ p('/sessions/new') }}" class="btn-sm btn-link">+ New</a>
+</div>
+
+{% if example_blocked %}
+<div class="error">This process loaded the example config. Copy config.example.yaml to config.yaml before a live session. No example panel is offered.</div>
+{% endif %}
+
+{% if not sessions %}
+<div class="card onboarding">
+  <h2>Run a conference</h2>
+  <p class="meta">A conference is a panel of experts answering your prompt in rounds.
+  You gate every round: keep or drop each take, then broadcast and go again.
+  The durable record lands as markdown minutes.</p>
+  <ol class="onboarding-steps">
+    <li><strong>Start a session.</strong> Tap <a href="{{ p('/sessions/new') }}">+ New</a>, write a prompt, pick the panel{% if has_templates %}, or start from a <a href="{{ p('/templates') }}">template</a>{% endif %}.</li>
+    <li><strong>Run a round.</strong> Every seat answers in parallel; you see each take as it lands.</li>
+    <li><strong>Curate.</strong> Keep or drop takes, excuse seats, promote a chair, add a directive — then run the next round or wrap.</li>
+  </ol>
+  <div class="onboarding-status">
+    <p class="meta"><strong>Right now:</strong>
+      {% if provider_mode == 'mock' %}
+      provider mode is <code>mock</code> — seats answer with deterministic test text, no keys needed.
+      {% elif provider_mode == 'live' %}
+      provider mode is <code>live</code> — seats call the configured API endpoints.
+      {% else %}
+      provider mode is <code>{{ provider_mode }}</code>.
+      {% endif %}
+    </p>
+    <p class="meta">
+      {% if online_offers is none %}
+      Gateway is not connected — local seats and web-chat relay seats are available.
+      {% elif online_offers == 0 %}
+      Gateway is connected but no surfaces are live right now.
+      {% else %}
+      Gateway: {{ online_offers }} surface{{ "s" if online_offers != 1 else "" }} live.
+      {% endif %}
+      {% if has_templates %} Four starter templates are ready.{% endif %}
+    </p>
+  </div>
+</div>
+{% endif %}
+
+{% if sessions %}
+  {% for s in sessions %}
+  <a href="{{ p('/sessions/' ~ s.id) }}">
+    <div class="session-item">
+      <span class="prompt-preview">{{ s.prompt[:60] }}{% if s.prompt|length > 60 %}…{% endif %}</span>
+      <span class="badge badge-{{ s.status.value }}">{{ s.status.value }}</span>
+    </div>
+  </a>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <p class="meta">No sessions yet. Tap <strong>+ New</strong> to start a conference.</p>
+  </div>
+{% endif %}
+{% endblock %}

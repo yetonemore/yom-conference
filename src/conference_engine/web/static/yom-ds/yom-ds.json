@@ -1,0 +1,21 @@
+{
+ "kit_version": 2,
+ "source": {
+  "repo": "yetonemore/yom-remote",
+  "commit": "019fbf9c4e44fd64eae353f68df6eda73c7e906b",
+  "path": "yom-themes/kit",
+  "synced": "2026-11-13",
+  "license": "Apache-2.0"
+ },
+ "files": {
+  "schemes.css": "076caef4a48d954fc092791b8989a9a1ab742edf445a7ccc3fab1e3b1039bde8",
+  "yom-ds.css": "df211523c31b31f90aa5c81b666c06f20199c2cf4c4734fb76667ea6a009ebf6",
+  "appearance.js": "506a94c0dac7c9ada7e728529fcb6ea323a5ddacb0cd06ea12fae186262b0735",
+  "boot.js": "a2a0fb37c0286157bddca795a1b3070cdbe4b372b6300b08c500306c3f03d1ad",
+  "app.css": "c298688b8a831cbea2f79e55eccf634a60c21444fcc74217648cd4f8481c96ae",
+  "catalogue.css": "34ede31e03293a4a730f1501fb181948204c9e1d874947fe7eb2ad3a0aae770a",
+  "appearance.global.js": "7e88b3a0d5046986f960badbe0d29fbe234b7aca7d3cf7a8ebd5636a9bd198a6",
+  "icons.svg": "5d9841a27d8def57b42c897916aa502dd2c18364139d279e33f977b4e9574e83",
+  "grain.png": "57186e670132b59792d0698def94c282e4a1094c5628b59dbd0072d478056116"
+ }
+}

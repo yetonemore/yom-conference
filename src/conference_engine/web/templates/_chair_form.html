@@ -1,0 +1,30 @@
+{#
+  Slice C §5: the explicit chair synthesis request. One form, two homes — the
+  SUMMARIZING screen when nothing has run yet (or the last run failed / was
+  cancelled), and the collapsed re-run drawer under a finished result.
+  Nothing here fires on its own: POST /summarize never calls a chair.
+#}
+<form method="post" action="{{ p('/sessions/' ~ session.id ~ '/chair/synthesize') }}"
+      hx-post="{{ p('/sessions/' ~ session.id ~ '/chair/synthesize') }}" {{ m.hx() }}>
+  <label for="chair-synthesis-seat">Chair seat</label>
+  <select id="chair-synthesis-seat" name="chair_seat">
+    {% for expert in session.active_experts %}
+    <option value="{{ expert.seat }}"{% if expert.seat == session.chair_seat %} selected{% endif %}>Seat {{ expert.seat }} · {{ expert.display_name }} ({{ expert.egress_tier.value }})</option>
+    {% endfor %}
+  </select>
+  {% if session.active_experts %}
+  <p class="meta chair-tiers">
+    {% for expert in session.active_experts %}
+    <span class="badge badge-tier">Seat {{ expert.seat }} · {{ expert.egress_tier.value }}</span>
+    {% endfor %}
+  </p>
+  {% else %}
+  <p class="meta">No active seat is available to chair.</p>
+  {% endif %}
+
+  <label for="chair-synthesis-instructions">Synthesis instructions (optional)</label>
+  <textarea id="chair-synthesis-instructions" name="instructions" rows="3" maxlength="4000"
+            placeholder="What to decide, what to leave open, what to leave out…">{{ session.chair_synthesis.instructions if session.chair_synthesis else "" }}</textarea>
+
+  <button type="submit" class="btn-success mt-8"{% if not session.active_experts %} disabled{% endif %}>★ Run Chair Synthesis</button>
+</form>

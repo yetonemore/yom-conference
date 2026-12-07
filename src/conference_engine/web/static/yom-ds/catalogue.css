@@ -1,0 +1,565 @@
+/* YOM theme engine — the catalogue (design section 4).
+   Provenance: new in this repo; it styles the shared-UI components that
+   kit/app.css defines (copied from yetonemore/yom-remote), so link it AFTER
+   app.css. Both sit in @layer yom-tool, and inside a layer the later file wins.
+
+   How it works
+   ------------
+   The engine writes one data-v-<slot>="<value>" attribute per slot on <html>,
+   plus the theme's tokens as CSS variables. Every rule here is driven by those
+   attributes and tokens only — no colours except scheme tokens and color-mix()
+   of them, no sizes except token-derived ones. A theme never needs its own CSS
+   to change layout, shape, depth, type or motion; it picks values and tokens.
+
+   The default value of every slot is what kit/app.css already renders, so a
+   Classic page (all defaults, all tokens at their defaults) is pixel-identical
+   to the shared UI before the engine existed. Rules for default values are
+   therefore absent by design: app.css is the default.
+
+   Layout slots (nav, sheet, composer) need markup from the tool; the exact
+   markup is published in schema/catalogue.json (slots.<slot>.markup) and
+   summarised in comments below. A tool that does not implement a slot falls
+   back to that slot's default — the engine decides that, not the CSS. */
+
+@layer yom-tool {
+  /* ---------- sizes the layout slots share ---------- */
+  :root {
+    --nav-h: calc(var(--tap) + 2 * var(--gap));
+    --rail-w: calc(var(--tap) + 3 * var(--gap));
+    --sheet-w: min(32rem, calc(100vw - 16px));
+  }
+
+  /* ---------- 1. components read the theme tokens ----------
+     Each of these evaluates to exactly what app.css hard-codes at the Classic
+     defaults, and to the theme's value as soon as a token moves. */
+  .bubble { border-radius: var(--radius-bubble); }
+  .bar-title,
+  .row-title,
+  .snippet-name,
+  .action-label,
+  .machine-pick,
+  .sheet-body h2 { font-weight: var(--weight-strong); }
+  .bar-title { font-size: calc(1.1rem * var(--heading-scale)); }
+  .sheet-body h2 { font-size: calc(1.15rem * var(--heading-scale)); }
+  body { font-weight: var(--weight-normal); }
+
+  .btn,
+  .machine-pick,
+  .attach-chip,
+  .sheet,
+  .notice,
+  .scope,
+  .scheme-opt,
+  .field select,
+  .field input[type="text"],
+  .field textarea,
+  .inline-field input,
+  .files-head select,
+  .bubble-agent,
+  #search,
+  #input { border-width: var(--border-width); }
+  .bar,
+  .composer,
+  .chat-row,
+  .activity,
+  .snippet-row,
+  .file-row,
+  .session-row,
+  .action-row { border-bottom-width: var(--border-width); }
+
+  /* ---------- 2. translucency, blur and depth ----------
+     --surface-glass is --surface at the theme's surface-alpha (exactly
+     --surface at 1), --backdrop-blur-filter is none at 0px, and every shadow is
+     fully transparent at elevation 0, so all of this is a no-op for Classic.
+     Where chrome can overlap scrolling content it gets an opaque --bg underlay
+     painted *under* the glass (--glass-underlay, derived: none at alpha 1):
+     that is the guarantee the contrast check relies on (schema/catalogue.json
+     contrast.backdrops). Glass itself is a background-*colour*, never an image,
+     for the same subpixel-antialiasing reason. */
+  .bar,
+  .composer,
+  .bubble-agent {
+    background-color: var(--surface-glass);
+    backdrop-filter: var(--backdrop-blur-filter);
+    -webkit-backdrop-filter: var(--backdrop-blur-filter);
+  }
+  .bar { box-shadow: var(--shadow-1); }
+  .sheet { box-shadow: var(--shadow-3); }
+  .bubble-agent { box-shadow: var(--shadow-1); }
+  /* A sheet floats over the dimmed page canvas, which is opaque, so it needs
+     no underlay of its own. Chrome that can overlap scrolling content does:
+     the underlay is none at surface-alpha 1 (a background-image would switch
+     off subpixel text antialiasing) and an opaque --bg below that. */
+  [data-v-composer="floating"] .composer,
+  [data-v-header="translucent"] .bar,
+  [data-v-nav="bottom-tabs"] .nav,
+  [data-v-nav="side-rail"] .nav {
+    background-image: var(--glass-underlay);
+  }
+  /* No backdrop-filter support: a translucent surface over moving content is
+     unreadable, so fall back to the solid scheme surface. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .bar, .composer, .sheet, .bubble-agent, .nav {
+      background-color: var(--surface);
+      background-image: none;
+    }
+  }
+
+  /* ---------- 3. nav (layout slot) ----------
+     Markup the tool renders (schema/catalogue.json slots.nav.markup):
+       <nav class="nav" aria-label="Sections">
+         <a class="nav-item" href="#/chats" aria-current="page">
+           <span class="nav-glyph">☰</span><span class="nav-label">Chats</span>
+         </a>
+         … <div class="nav-spacer"></div>
+       </nav>
+     top-bar (default) needs no .nav at all: the tool's own .bar headers are the
+     navigation, exactly as the shared UI has always done it.
+
+     bottom-tabs and side-rail are grid areas of .app, in normal flow. The bar's
+     height is whatever the font, the density and the label need. A guessed
+     --nav-h plus position:fixed lets that bar cover Stop, Send and the message
+     field (measured: 65 px bar, ~43 px reserved, at 1280 px, font 22, compact).
+     Stacking is not the fix: the composer and the nav never share a cell.
+
+     Icon ink is --text on the current item and --text-dim on the rest, never
+     --accent. Accent on a translucent surface falls under 3:1 (nord, alpha 0.6).
+     font-variant-emoji: text makes the glyph use that ink. A colour emoji
+     (U+26A1 in the specimen) ignores currentColor and paints at ~1.43:1. */
+  .nav { display: none; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--tap);
+    padding: 0 var(--gap);
+    border: 0;
+    border-radius: var(--radius-sm);
+    /* A nav item may be a link or a button; a bare <button> would keep the
+       user-agent fill and border, painting --text-dim on near-white. The
+       current item's fill comes from the aria-current rule below. */
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-dim);
+    text-decoration: none;
+  }
+  .nav-glyph { flex: none; font-size: 1.15rem; line-height: 1; font-variant-emoji: text; }
+  .nav-glyph-text { font-variant-emoji: text; }
+  .nav-label { font-size: 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-spacer { flex: 1 1 auto; }
+  .nav-item[aria-current="page"] { color: var(--text); background: var(--surface2-glass); }
+
+  [data-v-nav="bottom-tabs"] .app {
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  [data-v-nav="bottom-tabs"] .pane-list,
+  [data-v-nav="bottom-tabs"] .pane-chat {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+  }
+  [data-v-nav="bottom-tabs"] .nav {
+    display: flex;
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--gap) max(var(--gap), env(safe-area-inset-left))
+      max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-right));
+    background-color: var(--surface-glass);
+    background-image: linear-gradient(var(--bg), var(--bg));
+    border-top: var(--border-width) solid var(--border);
+    backdrop-filter: var(--backdrop-blur-filter);
+    -webkit-backdrop-filter: var(--backdrop-blur-filter);
+    box-shadow: var(--shadow-2);
+  }
+  [data-v-nav="bottom-tabs"] .nav-item { flex: 1 1 0; flex-direction: column; gap: 2px; }
+  @media (min-width: 900px) {
+    [data-v-nav="bottom-tabs"] .app {
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    }
+    [data-v-nav="bottom-tabs"] .pane-list { grid-column: 1; }
+    [data-v-nav="bottom-tabs"] .pane-chat { grid-column: 2; }
+  }
+
+  [data-v-nav="side-rail"] .app {
+    height: 100dvh;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  [data-v-nav="side-rail"] .pane-list,
+  [data-v-nav="side-rail"] .pane-chat {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+  }
+  [data-v-nav="side-rail"] .nav {
+    display: flex;
+    flex-direction: column;
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 0;
+    gap: 2px;
+    padding: max(var(--gap), env(safe-area-inset-top)) var(--gap)
+      max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+    background-color: var(--surface-glass);
+    background-image: linear-gradient(var(--bg), var(--bg));
+    border-right: var(--border-width) solid var(--border);
+    backdrop-filter: var(--backdrop-blur-filter);
+    -webkit-backdrop-filter: var(--backdrop-blur-filter);
+    box-shadow: var(--shadow-2);
+  }
+  [data-v-nav="side-rail"] .nav-item { flex: none; flex-direction: column; gap: 2px; }
+  @media (min-width: 900px) {
+    [data-v-nav="side-rail"] .app {
+      grid-template-columns: var(--rail-w) minmax(280px, 360px) minmax(0, 1fr);
+    }
+    [data-v-nav="side-rail"] .pane-list { grid-column: 2; }
+    [data-v-nav="side-rail"] .pane-chat { grid-column: 3; }
+  }
+  /* Under 600 px a rail costs too much of a phone: it collapses to bottom tabs. */
+  @media (max-width: 599px) {
+    [data-v-nav="side-rail"] .app {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    [data-v-nav="side-rail"] .pane-list,
+    [data-v-nav="side-rail"] .pane-chat { grid-column: 1; grid-row: 1; }
+    [data-v-nav="side-rail"] .nav {
+      flex-direction: row;
+      grid-column: 1 / -1;
+      grid-row: 2;
+      border-right: 0;
+      border-top: var(--border-width) solid var(--border);
+    }
+    [data-v-nav="side-rail"] .nav-item { flex: 1 1 0; }
+  }
+
+  /* ---------- 4. header ---------- */
+  [data-v-header="translucent"] .bar {
+    background-color: var(--bg-glass);
+    background-image: linear-gradient(var(--bg), var(--bg));
+    border-bottom-color: color-mix(in srgb, var(--border) 60%, transparent);
+  }
+  /* The title stays inside the bar. It wraps, and on a narrow phone the size
+     scales down from the large size, so a long title never spills past the
+     header. These rules are off for Classic (header solid is app.css). */
+  [data-v-header="large-title"] .bar {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-v-header="large-title"] .bar-titles,
+  [data-v-header="large-title"] .bar > .bar-title {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-v-header="large-title"] .bar .bar-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    font-size: clamp(1.15rem, 5.2vw, calc(1.6rem * var(--heading-scale)));
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  [data-v-header="large-title"] .bar .bar-sub {
+    min-width: 0;
+    max-width: 100%;
+    font-size: calc(0.85rem * var(--heading-scale));
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  [data-v-header="minimal"] .bar {
+    background-color: transparent;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom-color: transparent;
+    box-shadow: none;
+    min-height: var(--tap);
+  }
+  [data-v-header="minimal"] .bar-title { font-size: calc(1rem * var(--heading-scale)); font-weight: var(--weight-normal); }
+
+  /* ---------- 5. list ---------- */
+  [data-v-list="inset-grouped"] .chat-list { padding: var(--gap) var(--gap) 0; }
+  [data-v-list="inset-grouped"] .chat-row {
+    margin-bottom: var(--gap);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-glass);
+  }
+  [data-v-list="cards"] .chat-list { padding: var(--gap); gap: var(--gap); }
+  [data-v-list="cards"] .chat-row {
+    margin-bottom: var(--gap);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-glass);
+    box-shadow: var(--shadow-1);
+    padding: var(--pad);
+  }
+  [data-v-list="dense-table"] .chat-row {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--gap);
+    padding: 2px var(--pad);
+  }
+  [data-v-list="dense-table"] .row-top { flex: 1 1 auto; min-width: 0; }
+  [data-v-list="dense-table"] .row-sub { flex: 0 1 auto; max-width: 40%; }
+  [data-v-list="dense-table"] .row-title,
+  [data-v-list="dense-table"] .row-snippet { font-size: 0.9rem; }
+
+  /* ---------- 6. bubble ---------- */
+  [data-v-bubble="tail"] .bubble { position: relative; }
+  [data-v-bubble="tail"] .bubble-user::after,
+  [data-v-bubble="tail"] .bubble-agent::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+  }
+  [data-v-bubble="tail"] .bubble-user::after {
+    right: -8px;
+    border-width: 0 0 10px 8px;
+    border-color: transparent transparent var(--user-bubble) transparent;
+  }
+  [data-v-bubble="tail"] .bubble-agent::after {
+    left: -8px;
+    border-width: 0 8px 10px 0;
+    border-color: transparent var(--agent-bubble) transparent transparent;
+  }
+  /* flat: no fill, no rounding, the speaker shown by a rule on the near edge.
+     The colour is reset with the fill — the checker measures that pair. */
+  [data-v-bubble="flat"] .bubble {
+    border-radius: 0;
+    padding: var(--gap) 0;
+    max-width: 100%;
+  }
+  [data-v-bubble="flat"] .bubble-user {
+    background: transparent;
+    color: var(--text);
+    border-right: 3px solid var(--accent);
+    padding-right: var(--gap);
+  }
+  [data-v-bubble="flat"] .bubble-agent {
+    background: transparent;
+    border-left: 3px solid var(--border);
+    border-bottom-width: 0;
+    padding-left: var(--gap);
+    box-shadow: none;
+  }
+  [data-v-bubble="flat"] .bubble-user .bubble-body code { color: var(--text); background: var(--code-bg); }
+  [data-v-bubble="flat"] .bubble-user a { color: var(--link); }
+  /* terminal: mono, square, a prompt-like rule, code-block canvas */
+  [data-v-bubble="terminal"] .bubble {
+    border-radius: 0;
+    font-family: var(--font-mono);
+    max-width: 100%;
+  }
+  [data-v-bubble="terminal"] .bubble-agent {
+    background: var(--pre-bg);
+    border-left: 3px solid var(--accent);
+  }
+  [data-v-bubble="terminal"] .bubble-user {
+    background: color-mix(in srgb, var(--accent) 18%, var(--pre-bg));
+    color: var(--text);
+    border-left: 3px solid var(--text-dim);
+  }
+  [data-v-bubble="terminal"] .bubble-user .bubble-body code { color: var(--text); background: var(--code-bg); }
+  [data-v-bubble="terminal"] .bubble-user a { color: var(--link); }
+  [data-v-bubble="terminal"] .bubble-body pre { background: color-mix(in srgb, var(--bg) 60%, var(--pre-bg)); }
+
+  /* ---------- 7. button ---------- */
+  [data-v-button="tonal"] .btn { background: var(--surface2-glass); border-color: transparent; }
+  [data-v-button="tonal"] .btn-primary,
+  [data-v-button="tonal"] .btn-send {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border-color: transparent;
+    color: var(--text);
+  }
+  [data-v-button="outline"] .btn { background: transparent; border-color: var(--border); color: var(--text); }
+  [data-v-button="outline"] .btn-primary,
+  [data-v-button="outline"] .btn-send {
+    background: transparent;
+    border-color: var(--accent);
+    border-width: calc(var(--border-width) + 1px);
+    color: var(--text);
+  }
+  [data-v-button="pill"] .btn,
+  [data-v-button="pill"] .btn-icon { border-radius: 999px; }
+
+  /* ---------- 8. sheet (layout slot) ----------
+     Markup: the tool keeps using <dialog class="sheet"> with a
+     <form class="sheet-body"> and a <div class="sheet-actions">; positioning is
+     CSS only. center (default) is the browser's own dialog centring, which is
+     what the shared UI has always shown. */
+  [data-v-sheet="bottom"] .sheet {
+    margin: auto 0 0;
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 92dvh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-bottom-width: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  [data-v-sheet="side"] .sheet {
+    margin: 0 0 0 auto;
+    width: min(26rem, 100vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-right-width: 0;
+  }
+  [data-v-sheet="side"] .sheet-body { height: 100%; }
+
+  /* ---------- 9. composer (layout slot) ----------
+     Markup: <form class="composer"> with <div class="composer-row"> inside the
+     chat pane, as today. floating needs the pane to be a positioning context,
+     which is set here so the tool does not have to. */
+  [data-v-composer="floating"] .pane-chat { position: relative; }
+  [data-v-composer="floating"] .composer {
+    position: absolute;
+    left: var(--gap);
+    right: var(--gap);
+    bottom: max(var(--gap), env(safe-area-inset-bottom));
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-glass);
+    background-image: linear-gradient(var(--bg), var(--bg));
+    box-shadow: var(--shadow-2);
+    padding-bottom: var(--gap);
+  }
+  [data-v-composer="floating"] .messages { padding-bottom: calc(var(--tap) + 4 * var(--gap)); }
+  [data-v-composer="terminal"] .composer { background: var(--pre-bg); }
+  [data-v-composer="terminal"] #input {
+    font-family: var(--font-mono);
+    background: transparent;
+    border-color: transparent;
+    border-radius: 0;
+    border-bottom: var(--border-width) solid var(--border);
+    color: var(--text);
+  }
+
+  /* ---------- 10. status (never colour alone) ----------
+     label (default) is today's .route: a word in a pill whose border carries
+     the state colour. dot and ring add a glyph and keep the word. */
+  [data-v-status="dot"] .route,
+  [data-v-status="ring"] .route { display: inline-flex; align-items: center; gap: 6px; }
+  [data-v-status="dot"] .route::before,
+  [data-v-status="ring"] .route::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+  [data-v-status="ring"] .route::before {
+    background: transparent;
+    border: 2px solid var(--text-dim);
+    width: 10px;
+    height: 10px;
+  }
+  [data-v-status="dot"] .route[data-state="ok"]::before,
+  [data-v-status="ring"] .route[data-state="ok"]::before { background: var(--success); border-color: var(--success); }
+  [data-v-status="dot"] .route[data-state="off"]::before,
+  [data-v-status="ring"] .route[data-state="off"]::before { background: var(--danger); border-color: var(--danger); }
+  /* The pin marker is a painted shape (kit/app.css .pin-glyph, a diamond by
+     default), so the status slot reshapes it rather than swapping a character:
+     the word beside it never changes colour. */
+  [data-v-status="dot"] .pin-glyph { transform: none; border-radius: 50%; }
+  [data-v-status="ring"] .pin-glyph {
+    width: 0.62em;
+    height: 0.62em;
+    transform: none;
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid var(--accent);
+  }
+  /* label is the default: today's .route is already a word in a pill whose
+     border carries the state colour, so it needs no rule here. */
+
+  /* ---------- 11. chip ----------
+     soft is the default (app.css), so only the other two have rules. */
+  [data-v-chip="outline"] .attach-chip { background: transparent; border-color: var(--border); }
+  [data-v-chip="solid"] .attach-chip {
+    background: var(--surface2);
+    border-color: var(--surface2);
+    box-shadow: var(--shadow-1);
+  }
+
+  /* ---------- 12. icons ----------
+     glyph (default) is today's shared UI: the icon is real text inside the
+     control, which is why no CSS is needed. The other three read the .ico
+     sprite element the tool renders next to it (schema/catalogue.json
+     slots.icons.markup): outline and filled use the kit's own sprite, theme
+     uses the package's icons.svg. */
+  .ico { display: none; width: 1.2em; height: 1.2em; flex: none; vertical-align: -0.2em; }
+  /* Critical controls paint their glyph in the element's own colour. A colour
+     emoji would ignore it. Send stays --accent-text on the accent fill; every
+     other icon button inherits --text / --text-dim from the control. */
+  .btn-icon { font-variant-emoji: text; }
+  [data-v-icons="outline"] .ico,
+  [data-v-icons="filled"] .ico,
+  [data-v-icons="theme"] .ico { display: inline-block; }
+  [data-v-icons="outline"] .ico {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  [data-v-icons="filled"] .ico { fill: currentColor; stroke: none; }
+  [data-v-icons="theme"] .ico { fill: currentColor; stroke: none; }
+  /* Where a sprite is in use the text glyph is the accessible name, so it stays
+     in the DOM but is clipped away instead of being displayed twice. */
+  [data-v-icons="outline"] .nav-glyph-text,
+  [data-v-icons="filled"] .nav-glyph-text,
+  [data-v-icons="theme"] .nav-glyph-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- 13. motion ----------
+     Durations come from the theme's motion preset. Classic components have no
+     transitions at all, so the kit only animates what a variant introduces;
+     prefers-reduced-motion kills all of it in yom-guard. */
+  [data-v-header="translucent"] .bar,
+  [data-v-nav="bottom-tabs"] .nav-item,
+  [data-v-nav="side-rail"] .nav-item,
+  [data-v-list="cards"] .chat-row,
+  [data-v-composer="floating"] .composer {
+    transition: background-color var(--motion-fast) var(--ease),
+      box-shadow var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+  }
+  [data-v-sheet="bottom"] .sheet,
+  [data-v-sheet="side"] .sheet {
+    animation: yom-sheet-in var(--motion-base) var(--ease);
+  }
+  @keyframes yom-sheet-in {
+    from { opacity: 0.6; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+}

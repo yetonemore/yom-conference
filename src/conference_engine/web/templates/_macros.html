@@ -1,0 +1,35 @@
+{#
+  BL-022 / SPEC §4: the supervisor ALWAYS sees attribution. Anonymity is a
+  property of the expert-facing packet, not of this screen — the supervisor cannot
+  judge a take without knowing which model wrote it. These macros are the one
+  place attribution is rendered; do not inline `session.anonymity` checks
+  around names again.
+
+  BL-025: these live in their own file because Jinja macros defined in a
+  template body are NOT visible inside an `{% include %}` — the session body
+  is now an included partial, so the macros have to be importable.
+#}
+{% macro expert_name(session, seat) -%}
+  {%- set e = session.get_expert_by_seat(seat) -%}
+  {{- e.alias if e else "Seat " ~ seat -}}
+{%- endmacro %}
+
+{% macro expert_meta(session, seat) -%}
+  {%- set e = session.get_expert_by_seat(seat) -%}
+  Seat {{ seat }}{% if e %} · {{ e.model or e.options.surface_id or e.kind }}{% endif %}
+{%- endmacro %}
+
+{#
+  BL-025/M8: the shared htmx attribute set. Every control that mutates the
+  session swaps the same target, so it is written once here rather than
+  copy-pasted onto nine forms where one of them would eventually drift.
+
+  `hx-indicator="closest form"` puts htmx's `htmx-request` class on the form
+  for the duration of the request; `style.css` uses it for the busy state.
+  Every form ALSO keeps its plain `method`/`action`, so the page still works
+  with JavaScript off or htmx failing to load — the server keeps its 303
+  redirect for non-HX requests.
+#}
+{% macro hx() -%}
+  hx-target="#session-body" hx-swap="outerHTML" hx-indicator="closest form"
+{%- endmacro %}

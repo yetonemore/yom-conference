@@ -1,0 +1,289 @@
+/* YOM design system kit (yom-ds) v2 — shared by every YOM tool.
+   Provenance: copied from yetonemore/yom-remote
+   (yom-themes kit yom-ds.css) and split for the theme engine
+   (the public theme-engine notes, sections 4 and 5):
+
+     @layer yom-base   semantic tokens, the scheme mapping, density/font/tap
+                       scales and the theme tokens with their Classic defaults
+     the guarantees    the promises a theme can never reach: focus ring, 44 px
+                       tap targets, [hidden], reduced motion, the font size
+                       floor/ceiling and the text contrast fallbacks. They are
+                       the important half of yom-base, because important
+                       declarations reverse the layer order; yom-guard stays
+                       reserved for a tool's own last-resort rules.
+
+   Cascade order (declared here, used by every kit file):
+     yom-base < yom-scheme < yom-tool < yom-theme < yom-guard
+   Unlayered CSS beats all of it, so every kit file and every tool's own CSS
+   must stay inside a layer. A theme package cannot declare layers and cannot
+   use !important (tools/yomtheme check), and the engine wraps its theme.css in
+   @layer yom-theme when it builds dist/, so yom-guard always wins.
+
+   Usage rules (every scheme is checked against them):
+   - Text: --text, --text-dim and --link read at 4.5:1 on --bg, --surface
+     and --surface-2 (generator-tuned, tested).
+   - Text on an accent fill: --accent-text only.
+   - --accent, --success, --warning, --danger are for fills, bars, borders
+     and swatches, never for body or heading text, and never as the only
+     cue (keep a word or glyph).
+   - No hard-coded colours; sizes in rem; touch targets >= var(--tap). */
+
+@layer yom-base, yom-scheme, yom-tool, yom-theme, yom-guard;
+
+@layer yom-base {
+  :root {
+    /* Semantic tokens (DESIGN-YOM-UI §4) mapped onto the scheme palette. */
+    --surface-2: var(--surface2);
+    --success: var(--green);
+    --warning: var(--orange);
+    --danger: var(--red);
+    --user-bubble: var(--accent);
+    /* --on-accent, not --accent-fg: each scheme tunes it to clear 4.5:1 on
+       its accent (white on the default blue is only 2.6:1). */
+    --accent-text: var(--on-accent);
+    --user-bubble-fg: var(--accent-text);
+    --agent-bubble: var(--surface);
+    --focus: var(--accent);
+
+    /* Density, spacing and the touch target the components read. */
+    --d: 1;
+    --gap: calc(8px * var(--d));
+    --pad: calc(12px * var(--d));
+    --row: calc(56px * var(--d));
+    --tap: 44px;
+
+    /* ---- theme tokens (schema/theme-tokens.json) ----
+       These are the defaults, i.e. the Classic theme: every value below is
+       what the shared UI has always rendered. The engine overwrites them on
+       :root from a validated theme.json, so a theme never needs theme.css to
+       change shape, depth, type or motion. */
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
+    --radius-bubble: 12px;
+    --border-width: 1px;
+    /* elevation 0 = no shadow at all; 1-3 build --shadow-1/2/3 below. */
+    --elevation: 0;
+    /* surface-alpha 1 = every surface opaque (Classic). Under 1 the kit
+       composites surfaces over their backdrop and adds --backdrop-blur. */
+    --surface-alpha: 1;
+    --backdrop-blur: 0px;
+    /* Derived by the engine from --surface-alpha: an opaque --bg underlay for
+       chrome that can overlap scrolling content. `none` at alpha 1, because a
+       background-image — even a fully transparent one — turns off subpixel text
+       antialiasing in Chromium, and Classic must stay pixel-identical. */
+    --glass-underlay: none;
+    /* Derived by the engine from --backdrop-blur: `none` at 0px, because
+       blur(0px) would still create a stacking context and a containing block
+       for fixed descendants, and Classic must stay exactly as it was. */
+    --backdrop-blur-filter: none;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+    --weight-normal: 400;
+    --weight-strong: 600;
+    --heading-scale: 1;
+    --letter-spacing: 0em;
+    --motion: standard;
+    --scanlines: 0;
+    --grain: 0;
+    /* The user's font size. Written by the engine next to :root font-size;
+       yom-guard clamps it to 14-22 px, which no theme can reach. */
+    --font-root: 16px;
+
+    /* Motion presets: the engine expands the --motion enum into these using
+       the table in schema/theme-tokens.json (a keyword cannot be turned into
+       durations in CSS alone). Themes and the catalogue use the derived vars. */
+    --motion-fast: 120ms;
+    --motion-base: 200ms;
+    --motion-slow: 320ms;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Depth. Ink is derived from the scheme, so shadows read correctly on
+       light and dark palettes; at elevation 0 every shadow is fully
+       transparent and paints nothing. */
+    --shadow-ink: color-mix(in srgb, var(--bg) 55%, #000);
+    --shadow-1: 0 calc(var(--elevation) * 1px) calc(var(--elevation) * 2px)
+      color-mix(in srgb, var(--shadow-ink) calc(var(--elevation) * 14%), transparent);
+    --shadow-2: 0 calc(var(--elevation) * 2px) calc(var(--elevation) * 5px)
+      color-mix(in srgb, var(--shadow-ink) calc(var(--elevation) * 18%), transparent);
+    --shadow-3: 0 calc(var(--elevation) * 4px) calc(var(--elevation) * 10px)
+      color-mix(in srgb, var(--shadow-ink) calc(var(--elevation) * 22%), transparent);
+
+    /* Translucent surfaces: --surface-glass is --surface at the theme's
+       alpha. At alpha 1 it is exactly --surface, so Classic is unchanged. */
+    --surface-glass: color-mix(in srgb, var(--surface) calc(var(--surface-alpha) * 100%), transparent);
+    --surface2-glass: color-mix(in srgb, var(--surface2) calc(var(--surface-alpha) * 100%), transparent);
+    --bg-glass: color-mix(in srgb, var(--bg) calc(var(--surface-alpha) * 100%), transparent);
+  }
+
+  [data-density="compact"] { --d: 0.7; }
+  [data-density="comfortable"] { --d: 1.3; }
+  /* Touch screens keep 44 px targets whatever the density; a mouse may go
+     tighter but never under 32 px. */
+  @media (hover: hover) and (pointer: fine) {
+    :root { --tap: 36px; }
+    [data-density="compact"] { --tap: 32px; }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  html { background-color: var(--bg); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.45 var(--font-ui);
+    font-weight: var(--weight-normal);
+    letter-spacing: var(--letter-spacing);
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A theme that turns the decorative overlay on paints it between the canvas
+     and the content, so body steps aside and lets it show through. The
+     attribute is the kit's own — boot.js and appearance.js write it from
+     validated tokens, never the cache — and its absence is deliberate: a
+     transparent body flips Chromium off subpixel text antialiasing, and
+     Classic has to stay pixel-identical. */
+  html[data-yom-fx] body { background-color: transparent; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--link); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---- the guarantees (the important half of the guard) ----
+     These are the promises the product makes whatever a theme says: hidden
+     stays hidden, the font size stays clamped, focus is visible, touch keeps
+     44 px, the canvas keeps the scheme's colours, a decorative overlay stays
+     under the UI, reduced motion wins.
+
+     They sit in the FIRST layer and carry !important, because important
+     declarations reverse the layer order (measured in Chromium): a later
+     layer's !important loses to an earlier layer's, and an unlayered
+     !important loses to every layered one. A theme package cannot use
+     !important at all (`yomtheme check` refuses it), but a force-loaded hostile
+     stylesheet can — and the guard still has to hold, which is exactly what
+     sweep/guard_probe.py proves. The yom-guard layer at the end of this file
+     stays reserved for a tool's own last-resort rules. */
+
+  /* A hidden thing stays hidden, even against an inline display. */
+  [hidden] { display: none !important; }
+
+  /* The user's font size is clamped, so no theme or tool can shrink the UI
+     below 14 px or blow it past 22 px. */
+  :root { font-size: clamp(14px, var(--font-root, 16px), 22px) !important; }
+
+  /* Focus is always visible. */
+  :focus-visible {
+    outline: 2px solid var(--focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  /* Touch keeps 44 px targets whatever the density or the theme. */
+  @media (pointer: coarse) {
+    :root { --tap: 44px !important; }
+  }
+  /* And a theme cannot shrink a control under --tap on any pointer. Text
+     links (.btn-link) stay inline: WCAG 2.5.8 exempts them, and the shared
+     UI never relies on them as the only target. */
+  .btn:not(.btn-link),
+  .btn-icon,
+  .machine-pick,
+  .menu-item,
+  .scheme-opt,
+  .theme-opt,
+  .snippet-use,
+  .file-row,
+  .session-row,
+  .action-row .btn,
+  .chat-row,
+  .scope label,
+  .seg label,
+  .agent-opt,
+  .field select,
+  .field input,
+  .field textarea,
+  .inline-field input,
+  .files-head select,
+  #search,
+  #input {
+    min-height: var(--tap) !important;
+  }
+  .btn-icon:not(.btn-x) { min-width: var(--tap) !important; }
+
+  /* Text contrast fallbacks: the page canvas comes from the scheme, never from
+     a theme, so no theme can make the whole tool unreadable. Component colours
+     are not pinned here — the catalogue's own variants (button: outline,
+     bubble: flat) legitimately change a fill — they are guaranteed by
+     `yomtheme check`, which measures every colour a theme declares in all 14
+     schemes, and by the sweep, which measures the rendered page.
+     body stays opaque: the canvas colour is html's, and body only steps aside
+     (data-yom-fx, the kit's own attribute) where a theme's decorative overlay
+     paints between the two. */
+  html { background-color: var(--bg) !important; }
+  body { background-color: var(--bg) !important; }
+  html[data-yom-fx] body { background-color: transparent !important; }
+  body { color: var(--text) !important; }
+
+  /* Decorative overlays (tokens --scanlines / --grain, 0 = off) are the kit's,
+     not a theme's, and they are texture *under* the UI: every property that
+     decides where and how they paint is pinned here, so the most a theme can
+     do is turn the token up or down. z-index: -1 puts them between html's
+     canvas colour and body's content — below every bar, control and glyph —
+     and pointer-events: none keeps them out of the hit path.
+     AGY round-2 finding 2: an opaque `body::before` at z-index 2147483000
+     covered the whole tool, and because it took no pointer events every
+     elementFromPoint hit test still passed — the sweep was blind to a UI
+     nobody could see. `yomtheme check` now refuses a theme.css that targets
+     html, body, :root or their pseudo-elements at all (GRK round 3); this is
+     the other half, the one that holds for a force-loaded stylesheet too. */
+  body::before, body::after {
+    content: "" !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+  }
+  body::before {
+    opacity: var(--scanlines) !important;
+    /* The ink is tuned, not arbitrary: at the token's full value the worst
+       painted pixel of both patterns still keeps --text and --text-dim at
+       4.5:1 on the canvas in all 14 schemes (measured worst case 4.56:1,
+       light + --text-dim; pinned by tests/test_kit.py and measured as painted
+       by both sweeps' contrast probe). A stronger CRT line is a design
+       decision, not a kit constant: dim text sits on the canvas in the shared
+       UI, so the texture can only ever be a whisper. */
+    background-image: repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--text) 2.5%, transparent) 0 1px,
+      transparent 1px 3px) !important;
+  }
+  body::after {
+    opacity: var(--grain) !important;
+    background-image: url("grain.png") !important;
+    background-size: 64px 64px !important;
+  }
+
+  /* Reduced motion wins over every preset and every theme animation, and the
+     decorative overlays go away with it. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+    body::before, body::after { display: none !important; }
+  }
+
+  /* Forced colours: the user asked for the system palette and nothing painted
+     over it, so the texture goes too — a grain or a scanline layer is exactly
+     the kind of decoration that mode exists to remove. */
+  @media (forced-colors: active) {
+    body::before, body::after { display: none !important; }
+  }
+}
+
+@layer yom-guard {
+  /* Reserved for a tool's own last-resort rules. The kit's guarantees are the
+     important half of yom-base above: for normal declarations the last layer
+     wins, but for !important the first layer wins, so a guarantee that must
+     survive even a force-loaded theme's !important cannot live in the last
+     layer. Keeping the name here preserves the published cascade order. */
+}

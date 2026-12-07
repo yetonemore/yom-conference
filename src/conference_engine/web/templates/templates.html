@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Templates — Conference{% endblock %}
+{% block heading %}Session Templates{% endblock %}
+{% block content %}
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+<p class="meta mb-8">A template is a reusable session recipe: context mode, procedure, guards and defaults.
+Pick one on the New Conference screen, or start blank. Everything stays editable — including the four starters.</p>
+
+<div class="flex-between mb-8 tpl-toolbar">
+  <a href="{{ p('/templates/new') }}" class="btn-sm btn-link">+ New template</a>
+  <span class="tpl-export-links">
+    <a href="{{ p('/templates/export.yaml') }}" class="meta">Export all (YAML)</a>
+    <a href="{{ p('/templates/export.json') }}" class="meta">Export all (JSON)</a>
+  </span>
+</div>
+
+{% if templates %}
+<div class="tpl-list">
+  {% for tpl in templates %}
+  <div class="card tpl-card">
+    <div class="card-header">
+      <h3>{{ tpl.name }}</h3>
+      <span class="tpl-badges">
+        {% if tpl.is_builtin %}<span class="badge">starter</span>{% endif %}
+        <span class="badge badge-mode">mode {{ tpl.context_mode.value }}</span>
+      </span>
+    </div>
+    <p class="meta"><code>{{ tpl.id }}</code>{% if tpl.description %} — {{ tpl.description }}{% endif %}</p>
+    <p class="meta tpl-meta">
+      {{ tpl.max_rounds }} rounds max · verbatim last {{ tpl.verbatim_rounds }} ·
+      anonymity {{ "on" if tpl.anonymity_default else "off" }} ·
+      {{ tpl.packet_format.value }} packets
+      {% if tpl.per_seat_timeout_s %} · {{ tpl.per_seat_timeout_s }}s per seat{% endif %}
+    </p>
+    <div class="tpl-actions">
+      <a href="{{ p('/sessions/new?template=' ~ tpl.id) }}" class="btn-sm btn-link">Use</a>
+      <a href="{{ p('/templates/' ~ tpl.id ~ '/edit') }}" class="btn-sm btn-link btn-secondary">Edit</a>
+      <form method="post" action="{{ p('/templates/' ~ tpl.id ~ '/duplicate') }}">
+        <button type="submit" class="btn-sm btn-secondary">Duplicate</button>
+      </form>
+      <a href="{{ p('/templates/' ~ tpl.id ~ '/export.yaml') }}" class="btn-sm btn-link btn-secondary">YAML</a>
+      <a href="{{ p('/templates/' ~ tpl.id ~ '/export.json') }}" class="btn-sm btn-link btn-secondary">JSON</a>
+      <form method="post" action="{{ p('/templates/' ~ tpl.id ~ '/delete') }}">
+        <button type="submit" class="btn-sm btn-danger">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <p class="meta">No templates yet. Create one, import a bundle, or restore the four starters below.</p>
+</div>
+{% endif %}
+
+<details class="card card-tight mt-16">
+  <summary>Import templates (YAML or JSON)</summary>
+  <p class="meta mb-8">Upload a file or paste a bundle. Templates are matched by <code>id</code>: existing ones are updated, new ones added. Max 256 KB, up to 100 templates.</p>
+  <form method="post" action="{{ p('/templates/import') }}" enctype="multipart/form-data">
+    <label for="template-file">File (.yaml / .yml / .json)</label>
+    <input type="file" id="template-file" name="template_file" accept=".yaml,.yml,.json,application/x-yaml,application/json">
+    <label for="template-paste">…or paste the YAML/JSON here</label>
+    <textarea id="template-paste" name="template_paste" rows="6" placeholder="templates:&#10;  - id: my-template&#10;    name: My template"></textarea>
+    <button type="submit" class="btn-secondary">Import</button>
+  </form>
+</details>
+
+<form method="post" action="{{ p('/templates/restore-starters') }}" class="mt-8">
+  <button type="submit" class="btn-secondary">Restore the four starters</button>
+</form>
+
+<a href="{{ p('/') }}" class="meta mt-8 back-link">← Back</a>
+{% endblock %}

@@ -1,0 +1,191 @@
+# YOM Conference Room. Ignores local secrets, runtime state, and bulk drops.
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Node (if UI tooling appears later)
+node_modules/
+.npm/
+
+# Env & local secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime config (example stays tracked)
+config.yaml
+!config.example.yaml
+
+# Session working state (D9)
+*.db
+*.sqlite
+*.sqlite3
+sessions/
+state/
+data/local/
+
+# Runtime telemetry (OI-4 resource logs are machine-local, grow unbounded)
+logs/resources/*
+!logs/resources/.gitkeep
+# Transactional stenographer staging dirs (cleaned on success/startup; SC-05)
+.staging-*/
+
+# Qoder / agent local stores (machine-local per D9)
+.qoder/
+.waker/
+**/.waker-memory/
+**/.agent-memory/
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Optional tidy folders (bulk shield also covers types)
+vault/
+research/
+media/
+client-dumps/
+
+# Bulk shield: keep media and research dumps out of git.
+# Type rules are the safety net. Vault folders are optional organization.
+# To force-track a rare small asset: git add -f path/to/file
+
+# Optional tidy folders (still use type rules if files land elsewhere)
+vault/
+research/
+media/
+client-dumps/
+_assets-raw/
+downloads/
+
+# Archives
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.bz2
+*.iso
+*.dmg
+
+# Video
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wmv
+*.webm
+*.m4v
+*.flv
+
+# Audio (raw / large)
+*.wav
+*.flac
+*.aiff
+*.aif
+*.wma
+*.m4a
+# keep tiny UI sounds if needed with git add -f
+*.mp3
+
+# Images / design masters (bulk; tiny logos → add -f when intentional)
+*.psd
+*.psb
+*.ai
+*.sketch
+*.fig
+*.xd
+*.indd
+*.raw
+*.cr2
+*.nef
+*.orf
+*.arw
+*.dng
+*.tif
+*.tiff
+*.bmp
+*.heic
+*.heif
+# Large photos often land as jpg/png — size gate is agent-side; ignore common dump names:
+**/photo-dumps/**
+**/screenshots-raw/**
+**/exports-raw/**
+
+# Docs dumps / research (comment out if the *app* must ship markdown books)
+*.pdf
+*.epub
+*.mobi
+*.pptx
+*.ppt
+*.key
+*.docx
+*.doc
+# Note: project code docs as .md stay tracked; office/PDF dumps do not.
+
+# Data dumps
+*.sqlite
+*.db
+*.sql
+*.sql.gz
+*.csv.gz
+*.parquet
+*.feather
+
+# 3D / game / UE-ish bulk
+*.uasset
+*.umap
+*.fbx
+*.blend
+*.blend1
+*.max
+*.ma
+*.mb
+*.abc
+*.usd
+*.usda
+*.usdc
+
+# Packages
+*.apk
+*.aab
+*.ipa
+*.exe
+*.msi
+*.dll
+*.pdb
+
+# Fonts (often large sets; add -f for 1-2 app fonts)
+*.ttf
+*.otf
+*.woff
+*.woff2
+# The UI ships these two faces. Do not let the bulk rule drop them.
+!src/conference_engine/web/static/fonts/*.woff2
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+

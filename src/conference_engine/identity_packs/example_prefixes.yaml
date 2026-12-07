@@ -1,0 +1,27 @@
+# Optional identity pack. Conference does not load this unless the
+# installation lists it under anonymity.identity_packs. Off by default.
+id: example_prefixes
+# Leading-line tokens, case-insensitive, with an optional /seat suffix.
+# The engine wraps each pattern in the same rules it uses for a seat's own
+# name: any run of * _ ` ~ (any order, any length, optional spaces) before
+# and after the token, an optional colon, and a leading blockquote. Marker
+# layers peel to a fixed point. These strings are data, not product defaults.
+token_patterns:
+  - "(?:GOOSE|HRMS|CLD|GRK|GPT|CDX|QDR|QDT|GMN|GLM|KIM|MST|GB|AG|DS)(?:/[A-Za-z][A-Za-z0-9_-]*)?"
+header:
+  # A leading block is removed only when at least this many groups appear
+  # in order, or one line carries dense_fields of them. One "Model:" line
+  # is an answer, not a header.
+  min_fields: 4
+  dense_fields: 6
+  fields:
+    - [executor]
+    - [model]
+    - ["runtime / surface", runtime, surface]
+    - [channel]
+    - [machine]
+    - [access]
+    - ["acting seat"]
+    - [started, ended, timestamp]
+    - ["session/record id", "record id", session]
+    - ["requested by/authority", "requested by", authority]

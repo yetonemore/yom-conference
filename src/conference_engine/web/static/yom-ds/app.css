@@ -1,0 +1,498 @@
+/* YOM shared UI components — the "Classic" component styling every YOM tool
+   uses. Provenance: copied verbatim from yetonemore/yom-remote
+   (yom-themes kit app.css), wrapped in @layer yom-tool.
+   The class names here are the published component class list a theme may
+   target (schema/catalogue.json). Variant styling per data-v-<slot> lives in
+   catalogue.css, which must be linked after this file. */
+@layer yom-tool {
+  /* YOM shared UI — "Classic" theme layout. Tokens, density, font and base
+     rules come from yom-ds.css; colors from schemes.css. Controls follow YomR
+     AGENTS rule 11: plain buttons, glyph as real text, no pseudo-element
+     painting. */
+
+  /* ---------- layout: one pane on phones, two from 900 px ---------- */
+  .app {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 1fr;
+    overflow: hidden;
+  }
+  .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .app[data-view="list"] .pane-chat { display: none; }
+  .app[data-view="chat"] .pane-list { display: none; }
+  @media (min-width: 900px) {
+    .app { grid-template-columns: minmax(280px, 360px) 1fr; }
+    .app[data-view] .pane-list, .app[data-view] .pane-chat { display: flex; }
+    .pane-list { border-right: 1px solid var(--border); }
+    .app .btn-back { display: none; }
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    min-height: calc(var(--tap) + 2 * var(--gap));
+    padding: var(--gap) var(--pad);
+    padding-top: max(var(--gap), env(safe-area-inset-top));
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .bar-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .machine-pick {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0 var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    font-weight: 600;
+  }
+  .bar-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bar-titles .bar-title { flex: none; }
+  .bar-sub { font-size: 0.75rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-sub:empty { display: none; }
+  .route {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+  .route[data-state="ok"] { color: var(--text); border-color: var(--success); }
+  .route[data-state="off"] { color: var(--text); border-color: var(--danger); border-style: dashed; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    min-height: var(--tap);
+    padding: 0 var(--pad);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--text);
+  }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn-danger { border-color: var(--danger); color: var(--text); box-shadow: inset 4px 0 0 var(--danger); }
+  .btn-link { min-height: 0; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
+  .btn-icon {
+    flex: none;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  /* ---------- chat list ---------- */
+  .list-tools { display: flex; flex-wrap: wrap; gap: var(--gap); padding: var(--gap) var(--pad); }
+  .list-tools .btn-primary { flex: 1 1 auto; }
+  .list-tools .btn:not(.btn-primary) { flex: 1 1 0; }
+  /* Narrow phones: New chat gets its own row, the rest share the next. */
+  @media (max-width: 419px) {
+    .list-tools .btn-primary { flex-basis: 100%; }
+  }
+  .search-row { padding: 0 var(--pad) var(--gap); }
+  #search {
+    width: 100%;
+    min-height: var(--tap);
+    padding: 0 var(--pad);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  .row-snippet { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .chat-list { list-style: none; margin: 0; padding: 0 0 var(--gap); overflow-y: auto; flex: 1; }
+  .chat-row {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: var(--row);
+    padding: var(--gap) var(--pad);
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .chat-row:hover { background: var(--surface); }
+  .chat-row[aria-current="page"] { background: var(--surface-2); }
+  .row-top, .row-sub { display: flex; gap: var(--gap); align-items: baseline; min-width: 0; }
+  .row-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-time, .row-sub { font-size: 0.8rem; color: var(--text-dim); flex: none; }
+  .row-agent { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The state is a word first: "Pinned" / "unavailable" read in --text and
+     --text-dim, and the state colour sits on a small painted glyph beside it.
+     CLD decision 7 — the words used to be painted in --accent (4.38:1 in
+     light) and --warning (2.49:1), which the design system forbids for text.
+     The glyph is a shape, not a character, so the status slot can reshape it. */
+  .pin { color: var(--text); }
+  .pin-glyph, .agent-off-glyph {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-right: 4px;
+    /* Centred on the text's middle, so the marker stays inside the line's
+       strut: a pinned row keeps exactly the height it had before the glyph,
+       and nothing below it moves. */
+    vertical-align: middle;
+  }
+  .pin-glyph { background: var(--accent); transform: rotate(45deg); }
+  .empty { padding: var(--pad); color: var(--text-dim); }
+  .notice {
+    margin: var(--gap) var(--pad);
+    padding: var(--gap) var(--pad);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--warning);
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  /* ---------- messages ---------- */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--pad);
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+  #msg-list { display: flex; flex-direction: column; gap: var(--gap); }
+  .btn-earlier { align-self: center; }
+  .bubble {
+    max-width: min(46rem, 88%);
+    padding: var(--gap) var(--pad);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+  .bubble-user {
+    align-self: flex-end;
+    background: var(--user-bubble);
+    color: var(--user-bubble-fg);
+  }
+  .bubble-user .bubble-body code { color: var(--on-accent); background: var(--inline-code-bg); }
+  .bubble-user .bubble-body pre { color: var(--text); }
+  .bubble-user .bubble-body pre code { color: inherit; background: none; }
+  .bubble-user .bubble-body blockquote { color: inherit; border-color: currentColor; }
+  .bubble-agent { align-self: flex-start; background: var(--agent-bubble); border: 1px solid var(--border); }
+  .bubble-system { align-self: center; color: var(--text-dim); font-size: 0.85rem; background: none; }
+  .bubble-meta { margin-top: 4px; font-size: 0.72rem; color: var(--text-dim); display: flex; gap: var(--pad); align-items: baseline; }
+  .bubble-user .bubble-meta { color: inherit; opacity: 0.8; }
+  .btn-activity { font-size: inherit; color: var(--link); min-height: var(--tap); padding: 0 6px; }
+  .activity { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--border); font-size: 0.8rem; }
+  .activity li { display: flex; gap: var(--gap); padding: 2px 0; }
+  .ev-time { flex: none; color: var(--text-dim); }
+  .ev-sum { min-width: 0; overflow-wrap: anywhere; }
+  .bubble-live .bubble-body { white-space: pre-wrap; }
+  .bubble-live .bubble-body:empty { display: none; }
+  .working { font-size: 0.85rem; color: var(--text-dim); }
+  .bubble-body > :first-child { margin-top: 0; }
+  .bubble-body > :last-child { margin-bottom: 0; }
+  .bubble-body p, .bubble-body ul, .bubble-body ol, .bubble-body pre, .bubble-body blockquote { margin: 0.5em 0; }
+  .bubble-body ul, .bubble-body ol { padding-left: 1.4em; }
+  .bubble-body h3, .bubble-body h4, .bubble-body h5, .bubble-body h6 { margin: 0.6em 0 0.3em; font-size: 1em; }
+  .bubble-body code { font-family: var(--font-mono); font-size: 0.9em; background: var(--code-bg); padding: 0 4px; border-radius: 4px; }
+  .bubble-body pre {
+    background: var(--pre-bg);
+    padding: var(--gap);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .bubble-body pre code { background: none; padding: 0; white-space: pre; }
+  .bubble-body blockquote { border-left: 3px solid var(--border); padding-left: var(--gap); color: var(--text-dim); }
+  .bubble-user a { color: var(--on-accent); }
+
+  /* ---------- composer ---------- */
+  .composer {
+    padding: var(--gap) var(--pad);
+    padding-bottom: max(var(--gap), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .composer-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap); }
+  #input {
+    flex: 1;
+    /* Never narrower than its own placeholder. When the row cannot hold the
+       buttons and a readable field, the buttons wrap to a second line instead
+       of squeezing the field ("Messa…", GRK finding 9: 320 px, font 22,
+       comfortable, floating). In the user's own font size, so the floor moves
+       with the font control. */
+    min-width: calc(4.5em + 2 * var(--pad) + 2 * var(--border-width));
+    min-height: var(--tap);
+    max-height: 40vh;
+    padding: 10px var(--pad);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    resize: none;
+  }
+  /* A wrapped second line keeps the send button under the field's right edge
+     rather than stranded at the left. A no-op while the field absorbs the free
+     space, so the one-row look is untouched. */
+  .composer-row .btn-send { margin-left: auto; }
+  .btn-send { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn-stop { border: 2px solid var(--danger); color: var(--text); font-size: 0.9rem; }
+  .btn-attach { font-size: 1.4rem; }
+  .attach-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .attach-list:not(:empty) { margin-bottom: var(--gap); }
+  .attach-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding-left: var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: 0.85rem;
+  }
+  .attach-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-x { border: 0; background: none; }
+
+  /* ---------- sheets ----------
+     The actions are the way out of a sheet, so they never scroll away (AGY
+     round-2 finding 5: the settings sheet runs past 2000 px at font 22 and its
+     Done button started below the fold). The open dialog is a column whose body
+     is the only scroller, and the action bar sticks to the bottom of that
+     scrollport. A sheet whose content fits renders exactly as before: the bar
+     sits in its natural place and its background is the sheet's own surface. */
+  .sheet[open] { display: flex; flex-direction: column; }
+  .sheet {
+    width: min(32rem, calc(100vw - 16px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .sheet::backdrop { background: rgba(0, 0, 0, 0.5); }
+  .sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pad);
+    padding: var(--pad);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sheet-body h2 { margin: 0; font-size: 1.15rem; }
+  .sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--gap);
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+  /* The primary button comes first in the markup so Enter picks it; Cancel
+     and Delete still show on the left. */
+  .sheet-actions .btn-cancel, .sheet-actions .btn-danger { order: -1; }
+  .sheet-actions-wrap { flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field select, .field input[type="text"] {
+    min-height: var(--tap);
+    padding: 0 var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  .field input[type="range"] { min-height: var(--tap); accent-color: var(--accent); }
+  .inline-field { display: flex; gap: var(--gap); }
+  .inline-field input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0 var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  .scope { border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 4px; }
+  .scope label, .seg label, .agent-opt { display: flex; align-items: center; gap: var(--gap); min-height: var(--tap); }
+  .seg { display: flex; flex-wrap: wrap; gap: 0 var(--pad); }
+  .hint { margin: 0; font-size: 0.85rem; color: var(--text-dim); }
+  .agent-list { display: flex; flex-direction: column; }
+  .agent-off { font-size: 0.8rem; color: var(--text-dim); }
+  .agent-off-glyph { border-radius: 50%; background: var(--warning); }
+  input[type="radio"] { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+
+  .menu-list { display: flex; flex-direction: column; gap: var(--gap); }
+  .menu-item { justify-content: flex-start; }
+  .snippet-list { list-style: none; margin: 0; padding: 0; max-height: 50dvh; overflow-y: auto; }
+  .snippet-row { display: flex; gap: var(--gap); align-items: center; border-bottom: 1px solid var(--border); }
+  .snippet-use {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: var(--gap) 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .snippet-name { font-weight: 600; }
+  .snippet-text { font-size: 0.85rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .field textarea {
+    padding: var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    resize: vertical;
+  }
+
+  .sheet-tall { height: calc(100dvh - 32px); }
+  .sheet-tall .sheet-body { height: 100%; }
+  .files-head { display: flex; gap: var(--gap); }
+  .files-head select {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--tap);
+    padding: 0 var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  .files-path { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-dim); overflow-wrap: anywhere; }
+  .files-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
+  .file-row {
+    width: 100%;
+    min-height: var(--tap);
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    padding: 0 var(--gap);
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .file-icon { flex: none; width: 1em; color: var(--text-dim); }
+  .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-size { flex: none; font-size: 0.8rem; color: var(--text-dim); }
+  .files-view { flex: 1; min-height: 0; overflow: auto; background: var(--pre-bg); border-radius: var(--radius-sm); }
+  .files-view pre { margin: 0; padding: var(--gap); font-family: var(--font-mono); font-size: 0.85rem; }
+
+  .session-list { list-style: none; margin: 0; padding: 0; max-height: 40dvh; overflow-y: auto; }
+  .session-row {
+    width: 100%;
+    min-height: var(--tap);
+    padding: var(--gap) 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .session-preview { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .session-meta { font-size: 0.8rem; color: var(--text-dim); }
+
+  .action-list { list-style: none; margin: 0; padding: 0; }
+  .action-row { display: flex; align-items: center; gap: var(--gap); padding: var(--gap) 0; border-bottom: 1px solid var(--border); }
+  .action-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .action-label { font-weight: 600; }
+  .action-desc { font-size: 0.85rem; color: var(--text-dim); }
+  .action-result pre { margin: 6px 0 0; padding: var(--gap); background: var(--pre-bg); border-radius: var(--radius-sm); overflow: auto; max-height: 30dvh; font-family: var(--font-mono); font-size: 0.85rem; }
+  #action-result-head.ok { color: var(--text); border-left: 4px solid var(--success); padding-left: var(--gap); }
+  #action-result-head.bad { color: var(--text); border-left: 4px solid var(--danger); padding-left: var(--gap); }
+
+  /* Scheme picker: each option previews itself by setting data-scheme on
+     its own label, so the swatch uses that scheme's tokens. */
+  .scheme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; }
+  .scheme-opt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--tap);
+    padding: 0 var(--gap);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .scheme-opt:has(input:checked) { outline: 2px solid var(--accent); }
+  .scheme-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  /* The hidden input's containing block has to be its own label: with none of
+     them positioned it falls back to the sheet dialog, the input escapes the
+     sheet body's scroll clipping, and the dialog grows phantom scrollable
+     overflow that can carry the action bar off screen. */
+  .scheme-opt { position: relative; }
+  .scheme-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .swatch {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--surface);
+  }
+  .scheme-name { min-width: 0; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Theme picker: mirrors the scheme grid, but each option carries the
+     package's own preview.png (design section 6), so the owner sees the theme
+     before choosing it. The picture is decorative; the name is the accessible
+     name. A package the bundle index does not know is dimmed and unclickable. */
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 6px; }
+  .theme-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: var(--tap);
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .theme-opt:has(input:checked) { outline: 2px solid var(--accent); }
+  .theme-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .theme-opt { position: relative; }  /* see .scheme-opt: the label is the containing block */
+  .theme-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .theme-opt:has(input:disabled) { opacity: 0.45; cursor: default; }
+  .theme-thumb {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: top;
+    border-radius: calc(var(--radius-sm) - 2px);
+    background: var(--surface2);
+  }
+  /* No thumbnail yet: reserve the same card. The name then sits where it sits
+     once build has written preview.png, so the label does not depend on the image. */
+  .theme-opt:not(:has(.theme-thumb))::before {
+    content: "";
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: calc(var(--radius-sm) - 2px);
+    background: var(--surface2);
+  }
+  .theme-name { min-width: 0; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .theme-note { font-size: 0.72rem; color: var(--text-dim); }
+}

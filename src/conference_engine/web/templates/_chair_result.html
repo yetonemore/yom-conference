@@ -1,0 +1,46 @@
+{#
+  Slice C §5: the finished chair synthesis. Read-only in WRAPPED; the
+  SUMMARIZING screen adds the re-run drawer (chair_can_rerun). The content
+  renders as safe markdown, so every paragraph / list / code block / table /
+  blockquote carries its own one-tap copy button. The Raw toggle is CSS-only
+  and its checkbox has no name — it never reaches the server.
+#}
+{% set cs = session.chair_synthesis %}
+<div class="card synthesis-card">
+  <div class="card-header">
+    <strong>★ Chair Synthesis</strong>
+    <span class="badge badge-kept">done</span>
+  </div>
+  <p class="meta">Chair: Seat {{ cs.chair_seat }} · {{ cs.chair_alias }}{% if cs.chair_model %} · {{ cs.chair_model }}{% endif %}</p>
+  {% if cs.completed_at %}
+  <p class="meta">Completed {{ cs.completed_at }}{% if cs.elapsed_s is not none %} · {{ "%.1f"|format(cs.elapsed_s) }}s{% endif %}</p>
+  {% endif %}
+  <div class="take-read">
+    <div class="take-content">
+      <div class="take-md">{{ cs.content | render_md }}</div>
+      <pre class="take-raw">{{ cs.content }}</pre>
+    </div>
+    <div class="take-tools">
+      <input type="checkbox" class="take-raw-toggle" id="chair-raw-toggle"
+             aria-label="Show raw markdown of the chair synthesis">
+      <label for="chair-raw-toggle" class="take-raw-label">Raw</label>
+      <button type="button" class="seg-copy-btn" data-copy-text="{{ cs.content }}"
+              aria-label="Copy full synthesis">⧉ Copy full synthesis</button>
+    </div>
+  </div>
+  <div class="synthesis-actions">
+    <a class="btn-sm btn-link" href="{{ p('/sessions/' ~ session.id ~ '/chair/export.md') }}">⬇ Export Handoff .md</a>
+  </div>
+  {% if cs.egress_audit %}
+  <p class="meta">Chair egress audit: {{ cs.egress_audit | length }} omission/redaction event(s) recorded. Metadata only — matched text is never logged.</p>
+  {% endif %}
+  {% if cs.supervisor_only %}
+  <p class="meta">Not sent to the panel: {{ cs.supervisor_only }}</p>
+  {% endif %}
+</div>
+{% if chair_can_rerun %}
+<details class="card card-tight hidden-drawer">
+  <summary>Re-run / Steer Chair Synthesis</summary>
+  {% include "_chair_form.html" %}
+</details>
+{% endif %}

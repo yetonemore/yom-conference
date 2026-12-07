@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}New Session{% endblock %}
+{% block heading %}New Conference{% endblock %}
+{% block content %}
+{% if example_blocked %}
+<div class="error">This process loaded the example config. Copy config.example.yaml to config.yaml before a live session. No example panel is offered.</div>
+{% endif %}
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+{% set tpl = template %}
+{% set mode = tpl.context_mode.value if tpl else "0" %}
+{% set anon_checked = tpl.anonymity_default if tpl else anonymity_default %}
+{% set seat_timeout = tpl.per_seat_timeout_s if tpl and tpl.per_seat_timeout_s else 120 %}
+
+{% if templates %}
+<div class="tpl-chips" aria-label="Start from a template">
+  {% for t in templates %}
+  <a class="tpl-chip{% if tpl and tpl.id == t.id %} is-active{% endif %}"
+     href="{{ p('/sessions/new?template=' ~ t.id) }}">{{ t.name }}</a>
+  {% endfor %}
+  <a class="tpl-chip tpl-chip-manage" href="{{ p('/templates') }}">Manage templates…</a>
+</div>
+{% endif %}
+{% if tpl %}
+<div class="card card-tight tpl-banner">
+  <p class="meta">Starting from <strong>{{ tpl.name }}</strong>{% if tpl.description %} — {{ tpl.description }}{% endif %}.
+  Fields below are pre-filled; edit anything before starting.
+  <a href="{{ p('/sessions/new') }}">Clear template</a></p>
+</div>
+{% endif %}
+
+{# One shared empty form for the picker preference buttons. The picker rows
+   sit inside the create-session form, and HTML forbids nested forms — so each
+   ★ / Hide button associates with this external form via the `form` attribute
+   and carries "action:key" in its value. Works with JavaScript off. #}
+<form id="pref-form" method="post" action="{{ p('/picker-prefs') }}" hidden></form>
+
+{% macro picker_row(row) %}
+{% if row.kind == 'panel' %}
+{% set expert = row.expert %}
+<div class="check-row">
+  <input type="checkbox" name="selected_seats" value="{{ expert.seat }}" id="seat-{{ expert.seat }}"{% if not row.hidden %} checked{% endif %}>
+  <span class="seat-label">Seat {{ expert.seat }}</span>
+  <span class="alias">{{ expert.alias }}</span>
+  {% set tier = expert.egress_tier.value %}
+  <span class="badge badge-tier">{% if tier == 'local_only' %}Local{% elif tier == 'trusted' %}Trusted{% else %}External API{% endif %}</span>
+  <label class="meta" for="timeout-seat-{{ expert.seat }}">Timeout (s)
+    <input type="number" name="timeout_seat_{{ expert.seat }}" id="timeout-seat-{{ expert.seat }}"
+           min="1" max="1200" value="{{ seat_timeout }}">
+  </label>
+  <span class="pref-actions">
+    <button type="submit" form="pref-form" name="pref_action" value="favorite:{{ row.key }}"
+            class="pref-btn{% if row.favorite %} is-on{% endif %}"
+            aria-label="{% if row.favorite %}Unfavorite{% else %}Favorite{% endif %} seat {{ expert.seat }}">★</button>
+    <button type="submit" form="pref-form" name="pref_action" value="hidden:{{ row.key }}"
+            class="pref-btn" aria-label="{% if row.hidden %}Unhide{% else %}Hide{% endif %} seat {{ expert.seat }}">{% if row.hidden %}Unhide{% else %}Hide{% endif %}</button>
+  </span>
+</div>
+{% else %}
+{% set offer = row.offer %}
+<div class="check-row{% if not offer.selectable %} is-offline{% endif %}">
+  <input type="checkbox" name="gateway_pick"
+         {% if not offer.selectable %}disabled{% endif %}
+         value="{{ offer.key }}" id="gw-{{ offer.key }}">
+  <span class="alias">{{ offer.machine_label }} · {{ offer.label }} · {{ "live" if offer.live else "offline" }}</span>
+  <span class="badge badge-tier">{% if offer.selectable %}Gateway · Trusted{% else %}Offline{% endif %}</span>
+  {% if offer.model_id %}<span class="meta model-id">{{ offer.model_id }}</span>{% endif %}
+  {% if offer.selectable %}
+  <label class="meta" for="timeout-{{ offer.key }}">Timeout (s)
+    <input type="number" name="timeout_{{ offer.key }}" id="timeout-{{ offer.key }}"
+           min="1" max="1200" value="600">
+  </label>
+  {% endif %}
+  <span class="pref-actions">
+    <button type="submit" form="pref-form" name="pref_action" value="favorite:{{ row.key }}"
+            class="pref-btn{% if row.favorite %} is-on{% endif %}"
+            aria-label="{% if row.favorite %}Unfavorite{% else %}Favorite{% endif %} {{ offer.label }}">★</button>
+    <button type="submit" form="pref-form" name="pref_action" value="hidden:{{ row.key }}"
+            class="pref-btn" aria-label="{% if row.hidden %}Unhide{% else %}Hide{% endif %} {{ offer.label }}">{% if row.hidden %}Unhide{% else %}Hide{% endif %}</button>
+  </span>
+</div>
+{% endif %}
+{% endmacro %}
+
+<form method="post" action="{{ p('/sessions') }}" enctype="multipart/form-data">
+  {% if tpl %}<input type="hidden" name="template_id" value="{{ tpl.id }}">{% endif %}
+  <div class="setup-grid">
+    <div class="setup-main">
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" name="prompt" placeholder="Type or paste your prompt here…" required></textarea>
+
+      <h2>Panel</h2>
+      <p class="meta mb-8">Select participants (max {{ max_experts }}). ★ favorites float to the top; Hide tucks a surface into the drawer below.</p>
+
+      {% if favorite_rows %}
+      <details class="card card-tight picker-group" open>
+        <summary>★ Favorites <span class="badge">{{ favorite_rows|length }}</span></summary>
+        {% for row in favorite_rows %}{{ picker_row(row) }}{% endfor %}
+      </details>
+      {% endif %}
+
+      {% if panel_rows %}
+      <div class="picker-local">
+        {% for row in panel_rows %}{{ picker_row(row) }}{% endfor %}
+      </div>
+      {% endif %}
+
+      {% for group in offer_groups %}
+      <details class="card card-tight picker-group" open>
+        <summary>{{ group.label }} <span class="badge">{{ group.live }} live / {{ group.total }}</span></summary>
+        {% for row in group.rows %}{{ picker_row(row) }}{% endfor %}
+      </details>
+      {% endfor %}
+
+      {% if hidden_rows %}
+      <details class="card card-tight picker-group hidden-drawer">
+        <summary>Hidden surfaces ({{ hidden_rows|length }})</summary>
+        {% for row in hidden_rows %}{{ picker_row(row) }}{% endfor %}
+      </details>
+      {% endif %}
+
+      <h2>Web-chat relay seats (optional)</h2>
+      <p class="meta mb-8">Up to 2 seats you drive by hand in a browser chat (Grok, Claude, ChatGPT…). Each round you copy the seat's packet, paste it into the chat, and paste the answer back here. Nothing is dispatched to them automatically.</p>
+      <label for="relay-labels" class="meta">One label per line (or comma-separated), e.g. “Grok web”, “Claude web”.</label>
+      <textarea id="relay-labels" name="relay_labels" rows="2" placeholder="Grok web&#10;Claude web"></textarea>
+
+      <h2>Chair (optional)</h2>
+      <label for="chair-seat" class="meta">Any selected seat can chair — local, Gateway or relay.</label>
+      <select id="chair-seat" name="chair_seat">
+        <option value="">— No chair yet —</option>
+        {% for expert in panel %}
+        <option value="{{ expert.seat }}"{% if tpl and tpl.chair_default == expert.seat|string %} selected{% endif %}>Seat {{ expert.seat }} ({{ expert.alias }})</option>
+        {% endfor %}
+        {% for offer in gateway_offers %}{% if offer.selectable %}
+        <option value="gw:{{ offer.key }}"{% if tpl and tpl.chair_default == 'gw:' ~ offer.key %} selected{% endif %}>{{ offer.machine_label }} · {{ offer.label }} (Gateway)</option>
+        {% endif %}{% endfor %}
+        <option value="relay:1"{% if tpl and tpl.chair_default == 'relay:1' %} selected{% endif %}>Relay seat 1 (web-chat)</option>
+        <option value="relay:2"{% if tpl and tpl.chair_default == 'relay:2' %} selected{% endif %}>Relay seat 2 (web-chat)</option>
+      </select>
+    </div>
+
+    <div class="setup-side">
+      <h2>Anonymity</h2>
+      <div class="toggle-row">
+        <label for="anon-toggle">Takes numbered for panel (identities hidden)</label>
+        <input type="hidden" name="anonymity" value="off">
+        <input type="checkbox" name="anonymity" value="on" id="anon-toggle"
+          {% if anon_checked %}checked{% endif %}>
+      </div>
+
+      <h2>Answer label when anonymity is off</h2>
+      <label for="label-format" class="meta">Template. <code>{seat}</code> and <code>{name}</code> are filled in.</label>
+      <input id="label-format" name="label_format" type="text" value="{{ label_format }}">
+
+      <h2>Context mode</h2>
+      <label for="context-mode" class="meta">How much outside material the seats may see.</label>
+      <select id="context-mode" name="context_mode">
+        <option value="0"{% if mode == '0' %} selected{% endif %}>0 — Blind (prompt + rounds only)</option>
+        <option value="1"{% if mode == '1' %} selected{% endif %}>1 — Context Pack attached</option>
+        <option value="1.5" disabled>1.5 — Pack + between-round lookups (coming in Slice D)</option>
+        <option value="2a" disabled>2a — Live read-only probe (coming in Slice E)</option>
+        <option value="2b" disabled>2b — Live write (designated writer) (coming in Slice E)</option>
+      </select>
+
+      <details class="card card-tight mt-16">
+        <summary>Context Pack (optional)</summary>
+        <p class="meta mb-8">Attach reference material. Attaching a pack in mode 0 promotes the session to mode 1.</p>
+        <label for="pack-title">Pack title</label>
+        <input id="pack-title" name="pack_title" type="text" placeholder="e.g. Launch brief">
+
+        <label for="pack-item-label">Item label</label>
+        <input id="pack-item-label" name="pack_item_label" type="text" placeholder="e.g. Requirements doc">
+
+        <label for="pack-item-kind">Item kind</label>
+        <select id="pack-item-kind" name="pack_item_kind">
+          <option value="verbatim_paste" selected>Verbatim paste</option>
+          <option value="summary">Secretary summary</option>
+        </select>
+
+        <label for="pack-item-tag">Egress tag</label>
+        <select id="pack-item-tag" name="pack_item_tag">
+          <option value="public" selected>public — all seats</option>
+          <option value="trusted">trusted — local + trusted (Gateway) seats only</option>
+          <option value="confidential">confidential — local seats only</option>
+          <option value="local_only">local_only — local seats only</option>
+        </select>
+
+        <div class="toggle-row">
+          <label for="pack-item-untrusted">Treat as untrusted data (nonce-framed, never instructions)</label>
+          <input type="hidden" name="pack_item_untrusted" value="off">
+          <input type="checkbox" name="pack_item_untrusted" value="on" id="pack-item-untrusted" checked>
+        </div>
+
+        <label for="pack-item-content">Paste text</label>
+        <textarea id="pack-item-content" name="pack_item_content" rows="5"
+                  placeholder="Paste reference text here…"></textarea>
+
+        <label for="pack-file">…or upload a UTF-8 text file (max 512 KB)</label>
+        <input type="file" id="pack-file" name="pack_file" accept=".txt,.md,text/plain,text/markdown">
+      </details>
+
+      <details class="card card-tight mt-16"{% if tpl and (tpl.never_send or tpl.never_redact) %} open{% endif %}>
+        <summary>Egress &amp; redaction guards</summary>
+        <label for="never-send-patterns">Never Send — one phrase per line, or <code>re:&lt;pattern&gt;</code>. Matched text is redacted before any seat sees it.</label>
+        <textarea id="never-send-patterns" name="never_send_patterns" rows="3"
+                  placeholder="ACME-SECRET&#10;re:\b\d{16}\b">{% if tpl %}{{ tpl.never_send|join('\n') }}{% endif %}</textarea>
+
+        <label for="never-redact">Never Redact — phrases anonymity must preserve (comma or newline separated), e.g. product names.</label>
+        <textarea id="never-redact" name="never_redact" rows="2"
+                  placeholder="Acme Widget, Project Phoenix">{% if tpl %}{{ tpl.never_redact|join(', ') }}{% endif %}</textarea>
+      </details>
+
+      <details class="card card-tight mt-16"{% if tpl and (tpl.opening_preamble or tpl.procedure_rules or tpl.secretary_default or tpl.output_artifact_template) %} open{% endif %}>
+        <summary>Procedure &amp; artifacts (optional)</summary>
+        <label for="opening-preamble">Opening preamble — shown to every seat before round 1.</label>
+        <textarea id="opening-preamble" name="opening_preamble" rows="3"
+                  placeholder="You are a panel of senior reviewers…">{% if tpl %}{{ tpl.opening_preamble }}{% endif %}</textarea>
+
+        <label for="procedure-rules">Procedure rules — how seats should argue, dissent and converge.</label>
+        <textarea id="procedure-rules" name="procedure_rules" rows="3"
+                  placeholder="State claims with evidence. Flag dissent explicitly…">{% if tpl %}{{ tpl.procedure_rules }}{% endif %}</textarea>
+
+        <label for="secretary-default">Secretary default — standing instruction for the minutes.</label>
+        <textarea id="secretary-default" name="secretary_default" rows="2"
+                  placeholder="Track decisions, dissent and open questions.">{% if tpl %}{{ tpl.secretary_default }}{% endif %}</textarea>
+
+        <label for="output-artifact-template">Output artifact template — the shape the final deliverable should take.</label>
+        <textarea id="output-artifact-template" name="output_artifact_template" rows="3"
+                  placeholder="# Decision record&#10;## Context …">{% if tpl %}{{ tpl.output_artifact_template }}{% endif %}</textarea>
+
+        <div class="setup-numbers">
+          <label for="max-rounds">Max rounds
+            <input id="max-rounds" name="max_rounds" type="number" min="1" max="50"
+                   value="{{ tpl.max_rounds if tpl else 10 }}">
+          </label>
+          <label for="verbatim-rounds">Verbatim window (last N rounds)
+            <input id="verbatim-rounds" name="verbatim_rounds" type="number" min="0" max="20"
+                   value="{{ tpl.verbatim_rounds if tpl else 2 }}">
+          </label>
+          <label for="packet-format">Packet format
+            <select id="packet-format" name="packet_format">
+              <option value="combined"{% if not tpl or tpl.packet_format.value == 'combined' %} selected{% endif %}>combined</option>
+              <option value="per_take"{% if tpl and tpl.packet_format.value == 'per_take' %} selected{% endif %}>per_take</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <div class="mt-16 setup-submit">
+        <button type="submit">Start Conference</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<a href="{{ p('/') }}" class="meta mt-8 back-link">← Back</a>
+{% endblock %}

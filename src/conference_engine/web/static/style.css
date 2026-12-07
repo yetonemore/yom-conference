@@ -1,0 +1,1039 @@
+/* Conference Engine — phone-first layout on the YOM design system kit (BL-186).
+   Colour, spacing and radii all come from the pinned kit copy in
+   static/yom-ds/ (schemes.css = the 14 schemes, yom-ds.css = semantic tokens,
+   density and font scales). This file only lays the tool out and adds its
+   dense face, so the Appearance sheet can repaint every pixel of it. It owns
+   no palette of its own.
+
+   Kit v2 is layer-based (yom-base < yom-scheme < yom-tool < yom-theme <
+   yom-guard): the tool's CSS lives in @layer yom-tool so the kit's guarantees
+   hold and a future YOM theme layer can restyle the tool without a fight.
+   Unlayered CSS would beat every layer — do not unwrap this file. */
+
+@layer yom-tool {
+
+/* Roboto Condensed — self-hosted (static/fonts/; BL-011, no external fonts) */
+@font-face {
+  font-family: "Roboto Condensed";
+  /* Relative to this CSS file so a fronting gateway prefix still resolves. */
+  src: url("fonts/RobotoCondensed-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Condensed";
+  src: url("fonts/RobotoCondensed-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* BL-011: the tool's dense face, on top of the kit's --font-ui/--font-mono. */
+  --font-dense: "Roboto Condensed", var(--font-ui);
+  /* One phone column; rem, so the kit's font-size control widens it too. */
+  --page-max: 30rem;
+  /* Sticky action-bar clearance. ui.js measures the real bar (buttons wrap at
+     320 px) and overwrites this; the fallback covers one wrapped line so the
+     no-JS page still clears the bar. Includes the home-indicator inset. */
+  --bar-h: calc(var(--tap) + 1.5rem + var(--gap) * 2 + env(safe-area-inset-bottom));
+}
+
+* { margin: 0; padding: 0; }
+
+/* Anchor jumps and scrollIntoView (htmx swaps keep scroll position) must land
+   above the sticky bar, not under it. */
+html { scroll-padding-bottom: calc(var(--bar-h) + var(--gap)); }
+
+body {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  min-height: 100dvh;
+  /* BL-026: respect the notch/home-indicator cutouts. base.html already sets
+     viewport-fit=cover, which is what makes env() resolve to non-zero. */
+  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+           max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+}
+
+/* --- app bar: tool chrome + the Appearance entry ------------------------- */
+.app-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  min-height: var(--row);
+  margin-bottom: var(--gap);
+  border-bottom: 0.0625rem solid var(--border);
+}
+.app-title { margin: 0; font-size: 1.15rem; font-family: var(--font-dense); }
+.icon-btn {
+  flex: none;
+  width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  font-size: 1.25rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.icon-btn:active { background: var(--border); }
+
+/* --- type --------------------------------------------------------------- */
+h1 { font-size: 1.3rem; margin-bottom: var(--gap); }
+/* Not var(--accent) as a text colour: accent-on-bg is 3.1:1 in Nord and 3.4:1
+   in Solarized. The accent is a bar; the words stay --text. */
+h2 {
+  font-size: 1.1rem;
+  margin: var(--pad) 0 var(--gap);
+  padding-left: var(--gap);
+  border-left: 0.1875rem solid var(--accent);
+}
+h3 {
+  font-size: 0.95rem;
+  margin: var(--gap) 0 0.375rem;
+  font-family: var(--font-dense);
+}
+a { text-decoration: none; } /* colour is the kit's --link */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--code-bg);
+  border-radius: var(--radius-sm);
+  padding: 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* --- cards -------------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
+  font-family: var(--font-dense);
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.card-tight { padding: var(--gap) var(--pad); }
+/* A take the supervisor did not keep. Not opacity:0.5 — halving the text alpha
+   drops one-dark's body text from 5.8:1 to about 2.6:1. */
+.card-dropped { border-style: dashed; }
+
+/* --- take cards: sticky header + reading --------------------------------
+   The header stays put while a long take scrolls, so the supervisor always
+   knows whose answer they are judging. The card itself must not clip
+   (overflow:hidden would break position:sticky), so the header carries the
+   top radii and the body carries the padding. */
+.take-card { padding: 0; }
+.take-card .card-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: var(--gap) var(--pad);
+  background: var(--surface);
+  border-bottom: 0.0625rem solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.take-body { padding: var(--pad); }
+
+/* Long takes clamp instead of trapping the thumb in a 200 px nested scroll
+   box. The expand checkbox has no name, so it never reaches the server; the
+   whole mechanism is CSS :has() and works with JavaScript off. ui.js hides
+   the toggle when the text fits, and reveals it again after swaps/resizes. */
+.take-read { position: relative; }
+.take-expand { position: absolute; opacity: 0; pointer-events: none; }
+.take-content {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: var(--gap);
+  margin: var(--gap) 0;
+  font-size: 0.9rem;
+  font-family: var(--font-dense);
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+}
+.take-read:has(.take-expand:checked) .take-content {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.take-read-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  margin: 0;
+  cursor: pointer;
+  color: var(--link);
+  font-family: var(--font-dense);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.take-read-less { display: none; }
+.take-read:has(.take-expand:checked) .take-read-more { display: none; }
+.take-read:has(.take-expand:checked) .take-read-less { display: inline; }
+.take-read:has(.take-expand:focus-visible) .take-read-toggle {
+  outline: 0.125rem solid var(--focus);
+  outline-offset: 0.125rem;
+  border-radius: var(--radius-sm);
+}
+/* Browsers without :has() get the full text — never a clamp with no way out.
+   (The Raw-toggle fallback lives at the end of the file, after the toggle's
+   own rules, so source order cannot defeat it.) */
+@supports not selector(:has(*)) {
+  .take-content { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .take-read-toggle { display: none; }
+}
+
+/* --- failed takes --------------------------------------------------------
+   BL-023: FAILED is a provider error, not a supervisor judgement — warning
+   orange, never exclusion red. The error text is shown as provider output
+   (mono), the curation controls are disabled in the template, and the card
+   says what happened to the round. */
+.card-failed { box-shadow: inset 0.25rem 0 0 var(--warning); }
+.take-error {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: var(--gap);
+  margin: var(--gap) 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.take-failed-note { margin: var(--gap) 0 0; font-size: 0.8rem; font-weight: 700; }
+
+/* Round history */
+details.card summary { cursor: pointer; font-size: 0.9rem; }
+.history-take {
+  margin-top: var(--gap);
+  padding: var(--gap);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-family: var(--font-dense);
+}
+.history-take p { margin-top: 0.25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* --- buttons ------------------------------------------------------------
+   --tap is the kit's floor: 44 px on touch, 36 px with a fine pointer.
+
+   The variants keep --text on a surface and carry their status as an inset
+   bar. The schemes have no success/warning/danger foreground token that holds
+   4.5:1 (--green-fg on --green is 2.8:1 in Dark), so a filled pill would have
+   to hard-code white or black — which the kit forbids. Same pattern as the YOM
+   app's own .btn-danger. */
+button, .btn, .btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--gap) var(--pad);
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-dense);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+button:active, .btn:active, .btn-link:active { background: var(--accent-tap); }
+
+.btn-secondary, .btn-success, .btn-warning, .btn-danger {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-success { box-shadow: inset 0.25rem 0 0 var(--success); }
+.btn-warning { box-shadow: inset 0.25rem 0 0 var(--warning); }
+.btn-danger { box-shadow: inset 0.25rem 0 0 var(--danger); }
+.btn-secondary:active, .btn-success:active,
+.btn-warning:active, .btn-danger:active { background: var(--border); }
+
+.btn-sm {
+  min-height: var(--tap);
+  padding: var(--gap);
+  font-size: 0.875rem;
+  width: auto;
+}
+
+button:disabled, .btn:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+button:disabled:active { background: var(--surface-2); }
+
+/* --- forms -------------------------------------------------------------- */
+input[type="text"], input[type="password"], input[type="number"], textarea, select {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--gap);
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: var(--gap);
+}
+textarea { min-height: 6.25rem; resize: vertical; }
+label { display: block; font-size: 0.875rem; margin-bottom: 0.25rem; }
+
+/* Checkbox rows — big tap targets (panel picker on the setup screen) */
+.check-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  min-height: var(--tap);
+  padding: var(--gap);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.375rem;
+}
+.check-row input[type="checkbox"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--accent);
+}
+.check-row label { margin: 0; }
+.check-row .seat-label { flex: 1; min-width: 0; font-weight: 500; font-family: var(--font-dense); }
+.check-row .alias { font-size: 0.8rem; color: var(--text); font-family: var(--font-dense); }
+
+.toggle-row label { margin: 0; font-size: 0.9rem; }
+.toggle-row input[type="checkbox"] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--success);
+}
+
+/* --- Keep / Drop ---------------------------------------------------------
+   One control per take, Keep by default. Under the hood it is the SAME
+   exclude_seats checkbox the old form submitted — unchecked = keep (nothing
+   sent), checked = drop (exclude_seats=<seat>) — so the no-JS form and the
+   htmx path post exactly what the server already parses. The two segments
+   are one label; :has() paints whichever side is live. Status is an inset
+   bar plus the word, never colour alone, and both sides keep --text on a
+   surface (4.5:1 in every scheme). */
+.keepdrop { position: relative; margin-top: var(--gap); }
+.keepdrop-input { position: absolute; opacity: 0; pointer-events: none; }
+.keepdrop-label {
+  display: flex;
+  margin: 0;
+  min-height: var(--tap);
+  cursor: pointer;
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.keepdrop-opt {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--tap);
+  padding: var(--gap) var(--pad);
+  color: var(--text);
+  font-family: var(--font-dense);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.keepdrop-opt + .keepdrop-opt { border-left: 0.0625rem solid var(--border); }
+.keepdrop-keep { background: var(--surface); box-shadow: inset 0 -0.1875rem 0 var(--success); }
+.keepdrop:has(.keepdrop-input:checked) .keepdrop-keep { background: transparent; box-shadow: none; }
+.keepdrop:has(.keepdrop-input:checked) .keepdrop-drop {
+  background: var(--surface);
+  box-shadow: inset 0 -0.1875rem 0 var(--danger);
+}
+.keepdrop:has(.keepdrop-input:focus-visible) .keepdrop-label {
+  outline: 0.125rem solid var(--focus);
+  outline-offset: 0.125rem;
+}
+.keepdrop:has(.keepdrop-input:disabled) .keepdrop-label { cursor: not-allowed; border-style: dashed; }
+.keepdrop:has(.keepdrop-input:disabled) .keepdrop-opt { background: transparent; box-shadow: none; }
+
+/* Excuse from session — a separate, smaller action (whole session, not this
+   take). Same native-checkbox trick: name=excuse_seats, value=<seat>. */
+.excuse { position: relative; display: inline-flex; margin-top: var(--gap); }
+.excuse-input { position: absolute; opacity: 0; pointer-events: none; }
+.excuse-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--tap);
+  padding: var(--gap) var(--pad);
+  margin: 0;
+  cursor: pointer;
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-dense);
+  font-size: 0.8rem;
+}
+.excuse-mark { display: none; }
+.excuse:has(.excuse-input:checked) .excuse-label {
+  background: var(--surface-2);
+  box-shadow: inset 0.25rem 0 0 var(--warning);
+  font-weight: 700;
+}
+.excuse:has(.excuse-input:checked) .excuse-mark { display: inline; }
+.excuse:has(.excuse-input:focus-visible) .excuse-label {
+  outline: 0.125rem solid var(--focus);
+  outline-offset: 0.125rem;
+}
+.excuse:has(.excuse-input:disabled) .excuse-label { cursor: not-allowed; border-style: dashed; }
+
+.session-item .prompt-preview,
+details.card summary,
+.card .meta {
+  font-family: var(--font-dense);
+}
+
+/* --- status badges ------------------------------------------------------
+   Outlined, not filled: the border carries the status colour while the label
+   stays --text on --surface-2, which every scheme holds above 4.5:1. */
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border: 0.125rem solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-dense);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.badge-active, .badge-kept { border-color: var(--success); }
+.badge-summarizing, .badge-failed { border-color: var(--warning); }
+.badge-excluded { border-color: var(--danger); }
+/* .badge-wrapped keeps the neutral ring — a --text-dim border is 2.03:1 in
+   one-dark, and the badge already prints the word. */
+
+/* --- session list ------------------------------------------------------- */
+.session-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--row);
+  padding: var(--pad);
+  background: var(--surface);
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: var(--gap);
+}
+.session-item .prompt-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- action bar: sticky bottom for thumb reach --------------------------
+   The spacer before the bar gives the last take and Apply Curation a full
+   bar-height of clearance at rest, and scroll-padding-bottom (above) keeps
+   programmatic scrolls clear of it while it is stuck. --bar-h is measured by
+   ui.js; both fall back to token math that includes the home-indicator
+   inset, so the no-JS page clears the bar too. */
+.action-bar-spacer { height: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  gap: var(--gap);
+  background: var(--bg);
+  border-top: 0.0625rem solid var(--border);
+  /* BL-026: keep the primary actions clear of the home indicator. */
+  padding: var(--gap) 0 max(var(--gap), env(safe-area-inset-bottom));
+}
+.action-bar button { flex: 1; }
+
+/* --- toggle switch ------------------------------------------------------ */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: var(--gap) 0;
+}
+.toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 3.25rem;
+  min-width: 3.25rem;
+  height: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0.0625rem solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+/* BL-026: the pill is 3.25x1.75rem, under the 44 px minimum tap target on its
+   own. Keep the visual size and extend the touchable area with a transparent
+   overlay, so a thumb aimed near it still hits (a fat-finger miss here silently
+   changes what experts see next round). */
+.toggle::before {
+  content: "";
+  position: absolute;
+  top: -0.625rem;
+  bottom: -0.625rem;
+  left: -0.625rem;
+  right: -0.625rem;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.2s;
+}
+.toggle.on { background: var(--success); border-color: var(--success); }
+/* Knob flips to --bg on the filled track: --text there is only ~2.8:1 in Dark. */
+.toggle.on::after { background: var(--bg); transform: translateX(1.5rem); }
+
+/* --- error -------------------------------------------------------------- */
+.error {
+  background: var(--surface);
+  border: 0.0625rem solid var(--danger);
+  border-left-width: 0.25rem;
+  border-radius: var(--radius-sm);
+  padding: var(--pad);
+  margin-bottom: var(--gap);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* --- utilities ---------------------------------------------------------- */
+.mt-8 { margin-top: var(--gap); }
+.mt-16 { margin-top: calc(var(--gap) * 2); }
+.mb-8 { margin-bottom: var(--gap); }
+/* Meta text (attribution, counters, hints). Not the kit's --text-dim: the
+   supervisor's attribution copy must hold 4.5:1 on every surface in every
+   scheme, and hierarchy comes from the size and the dense face instead. */
+.meta { color: var(--text); font-size: 0.875rem; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); }
+.flex-end { display: flex; justify-content: flex-end; align-items: center; gap: var(--gap); }
+
+/* --- Appearance sheet ---------------------------------------------------
+   A <dialog> in base.html, outside #session-body, so an htmx swap cannot drop
+   it. Mirrors the YOM app's own sheet (.sheet/.scheme-grid/.seg) so the two
+   tools feel like one product. */
+.sheet {
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto; /* the global reset zeroes the UA's centring margin */
+  padding: 0;
+  overflow-y: auto;
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+/* The YOM app dims its sheets with a hard-coded rgba scrim; this tool keeps the
+   "no hard-coded colour" rule absolute and veils with the scheme's own --bg. */
+.sheet::backdrop { background: var(--bg); opacity: 0.6; }
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  padding: var(--pad);
+}
+.sheet-body h2 { margin: 0; border: 0; padding: 0; font-size: 1.15rem; }
+.sheet-actions { display: flex; gap: var(--gap); }
+
+.field { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.field select, .field input[type="text"] { margin-bottom: 0; }
+.field input[type="range"] { width: 100%; min-height: var(--tap); accent-color: var(--accent); }
+.field output { font-family: var(--font-dense); }
+
+/* fieldset/legend, undone by the global reset */
+fieldset { border: 0; min-width: 0; }
+legend { font-size: 0.875rem; padding: 0; margin-bottom: 0.25rem; }
+
+.seg { display: flex; flex-wrap: wrap; gap: 0 var(--pad); }
+.seg label {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--tap);
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+.seg input[type="radio"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+
+/* Scheme picker: each option previews itself by carrying data-scheme, so its
+   swatch and label use that scheme's own palette tokens. Semantic aliases
+   (--surface-2, --success…) resolve at :root and would leak the page's scheme
+   in here — inside .scheme-opt use the palette names only. */
+.scheme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.375rem;
+}
+.scheme-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--tap);
+  min-width: 0;
+  padding: 0 var(--gap);
+  margin: 0;
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.scheme-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.scheme-opt:has(input:checked) { outline: 0.125rem solid var(--accent); }
+.scheme-opt:has(input:focus-visible) { outline: 0.125rem solid var(--accent); outline-offset: 0.125rem; }
+.swatch {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0.1875rem solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.scheme-name {
+  min-width: 0;
+  font-size: 0.875rem;
+  font-family: var(--font-dense);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- htmx busy state (BL-025/M8) ---------------------------------------
+   `hx-indicator="closest form"` puts .htmx-request on the form for exactly as
+   long as the request is in flight. Driving the busy state from CSS instead of
+   hx-disabled-elt keeps it independent of the htmx version, and it degrades to
+   nothing when htmx is not loaded.
+
+   This is a courtesy guard against double-tapping, not the protection: a
+   determined second submit is refused server-side by the session lock (BL-015)
+   and the curation gate (BL-016). */
+.hx-show-busy { display: none; }
+form.htmx-request .hx-show-busy { display: inline; }
+form.htmx-request .hx-hide-busy { display: none; }
+form.htmx-request button {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.check-row.is-offline { opacity: 0.45; }
+
+/* --- Slice A: context mode, pack inspection, rolling minutes, egress -----
+   Same discipline as the rest of the sheet: kit tokens only, rem only.
+   .badge-mode keeps the neutral ring (the label carries the mode); the
+   untrusted badge reuses the warning ring, never a new colour. */
+.badge-mode { border-color: var(--border); }
+.pack-meta { font-size: 0.75rem; margin-top: 0.25rem; }
+.pack-item {
+  margin-top: var(--gap);
+  padding-top: var(--gap);
+  border-top: 0.0625rem solid var(--border);
+}
+.pack-preview summary { cursor: pointer; font-size: 0.8rem; }
+.pack-content, .minutes-lines {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: var(--gap);
+  margin: var(--gap) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.minutes-round { margin-top: var(--gap); }
+.minutes-round strong { font-size: 0.85rem; }
+.egress-note p { margin-top: var(--gap); }
+
+/* --- Slice B: app nav ------------------------------------------------------ */
+.app-nav {
+  display: flex;
+  gap: var(--pad);
+  margin-left: auto;
+  font-family: var(--font-dense);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.app-nav a {
+  color: var(--link);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* --- Slice B: custom scrollbars -------------------------------------------
+   The rail and any overflow box scroll in the tool's own palette, not the
+   browser default. Tokens only, so every scheme repaints them. */
+* { scrollbar-width: thin; scrollbar-color: var(--border) var(--surface-2); }
+::-webkit-scrollbar { width: 0.5rem; height: 0.5rem; }
+::-webkit-scrollbar-track { background: var(--surface-2); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-sm); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* --- Slice B: session strip ------------------------------------------------ */
+.session-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--gap) var(--pad);
+  background: var(--surface);
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: var(--gap);
+  font-family: var(--font-dense);
+}
+.strip-round, .strip-chair { font-weight: 700; font-size: 0.8rem; }
+.strip-anon { display: inline-flex; align-items: center; gap: var(--gap); margin-left: auto; }
+.toggle-sm { width: 2.5rem; min-width: 2.5rem; height: 1.375rem; min-height: 1.375rem; }
+.toggle-sm::after { width: 1rem; height: 1rem; }
+.toggle-sm.on::after { transform: translateX(1.125rem); }
+.prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; margin-top: var(--gap); }
+.seat-state { font-family: var(--font-dense); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+.seat-progress { font-family: var(--font-mono); font-size: 0.75rem; }
+
+/* --- Slice B: workspace — rail + main --------------------------------------
+   Phone: one column, takes first (main order 1), the reading rail below.
+   Desktop (≥60rem): rail left and sticky, main right; the rail scrolls in
+   its own box with the palette scrollbar above. */
+.session-workspace { display: flex; flex-direction: column; }
+.session-main { order: 1; min-width: 0; }
+.session-rail { order: 2; min-width: 0; }
+
+/* --- Slice B: takes grid + Grid/Stack toggle ------------------------------- */
+.takes-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.takes-grid .card { margin-bottom: 0; }
+.layout-toggle { display: flex; gap: var(--gap); margin-bottom: var(--gap); }
+.layout-btn {
+  width: auto;
+  min-height: var(--tap);
+  padding: var(--gap) var(--pad);
+  font-size: 0.875rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.layout-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 -0.1875rem 0 var(--accent);
+}
+
+/* --- Slice B: rendered markdown + copy buttons ----------------------------- */
+.take-md { white-space: normal; overflow-wrap: anywhere; }
+.md-seg { position: relative; margin-bottom: var(--gap); }
+.md-seg:last-child { margin-bottom: 0; }
+.md-seg p { margin: 0 0 0.375rem; }
+.md-seg p:last-child { margin-bottom: 0; }
+.md-seg ul, .md-seg ol { margin: 0 0 0.375rem; padding-left: 1.25rem; }
+.md-seg li { margin-bottom: 0.25rem; }
+.md-seg blockquote {
+  border-left: 0.1875rem solid var(--accent);
+  padding-left: var(--gap);
+  margin: 0 0 0.375rem;
+}
+.md-seg pre {
+  background: var(--code-bg);
+  border-radius: var(--radius-sm);
+  padding: var(--gap);
+  margin: 0 0 0.375rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre;
+}
+.md-seg pre code { background: transparent; padding: 0; }
+.md-seg table {
+  border-collapse: collapse;
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+  font-size: 0.8rem;
+  margin: 0 0 0.375rem;
+}
+.md-seg th, .md-seg td {
+  border: 0.0625rem solid var(--border);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+.md-seg th { background: var(--surface); font-family: var(--font-dense); }
+.md-seg-actions { display: flex; justify-content: flex-end; margin-top: 0.25rem; }
+
+.seg-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: var(--font-dense);
+  background: var(--surface-2);
+  color: var(--text);
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius-sm);
+  position: relative;
+  cursor: pointer;
+}
+/* The visual pill is under the tap floor; extend the hit area like .toggle. */
+.seg-copy-btn::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  bottom: -0.5rem;
+  left: -0.5rem;
+  right: -0.5rem;
+}
+.seg-copy-btn:active { background: var(--border); }
+.seg-copy-btn.is-copied { border-color: var(--success); box-shadow: inset 0.25rem 0 0 var(--success); }
+.seg-copy-btn.copy-failed { border-color: var(--danger); box-shadow: inset 0.25rem 0 0 var(--danger); }
+
+/* --- Slice B: Raw toggle + take tools -------------------------------------- */
+.take-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+.take-tools .take-read-toggle { flex: none; }
+.take-raw {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.take-raw-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.take-raw-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--gap);
+  margin: 0;
+  cursor: pointer;
+  color: var(--link);
+  font-family: var(--font-dense);
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.take-read:has(.take-raw-toggle:checked) .take-md { display: none; }
+.take-read:has(.take-raw-toggle:checked) .take-raw { display: block; }
+.take-read:has(.take-raw-toggle:checked) .take-raw-label {
+  background: var(--surface-2);
+  box-shadow: inset 0 -0.1875rem 0 var(--accent);
+}
+.take-read:has(.take-raw-toggle:focus-visible) .take-raw-label {
+  outline: 0.125rem solid var(--focus);
+  outline-offset: 0.125rem;
+}
+
+/* --- Slice B: relay card --------------------------------------------------- */
+.relay-card { box-shadow: inset 0.25rem 0 0 var(--link); }
+.relay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  margin: var(--gap) 0;
+}
+.relay-actions .seg-copy-btn { min-height: var(--tap); font-size: 0.875rem; }
+
+/* --- Slice C: chair synthesis ----------------------------------------------
+   A finished synthesis is the product, so it is never clamped — the Raw
+   toggle still swaps rendered markdown for the escaped source, and every
+   segment keeps its own copy button. */
+.chair-card { box-shadow: inset 0.25rem 0 0 var(--accent); }
+.chair-tiers { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: var(--gap) 0; }
+.synthesis-card { box-shadow: inset 0.25rem 0 0 var(--success); }
+.synthesis-card .take-content {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.synthesis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+.synthesis-actions .btn-sm { min-height: var(--tap); }
+
+/* --- Slice B: setup grid + template chips ---------------------------------- */
+.setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+  align-items: start;
+}
+.setup-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--gap);
+  margin-top: var(--gap);
+}
+.setup-numbers label { display: flex; flex-direction: column; gap: 0.25rem; }
+.setup-numbers input, .setup-numbers select { margin-bottom: 0; }
+
+.tpl-chips { display: flex; flex-wrap: wrap; gap: var(--gap); margin-bottom: var(--gap); }
+.tpl-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--gap) var(--pad);
+  border: 0.0625rem solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-dense);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.tpl-chip.is-active { border-color: var(--accent); box-shadow: inset 0 -0.1875rem 0 var(--accent); }
+.tpl-chip-manage { border-style: dashed; }
+.tpl-banner p { margin: 0; }
+
+/* --- Slice B: grouped picker + preference buttons -------------------------- */
+.picker-group { margin-bottom: var(--gap); }
+.picker-group summary {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--tap);
+  font-family: var(--font-dense);
+  font-weight: 700;
+}
+.picker-group .check-row:last-child { margin-bottom: 0; }
+.hidden-drawer { border-style: dashed; }
+.check-row .meta { display: inline-flex; align-items: center; gap: 0.375rem; }
+.check-row input[type="number"] { width: 5rem; margin: 0; }
+.pref-actions { display: inline-flex; gap: 0.375rem; margin-left: auto; flex: none; }
+.pref-btn {
+  width: auto;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+  position: relative;
+}
+.pref-btn::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  bottom: -0.5rem;
+  left: -0.375rem;
+  right: -0.375rem;
+}
+.pref-btn.is-on { border-color: var(--warning); box-shadow: inset 0 -0.1875rem 0 var(--warning); }
+.badge-tier { font-size: 0.65rem; padding: 0.125rem 0.5rem; }
+.model-id { font-family: var(--font-mono); font-size: 0.7rem; overflow-wrap: anywhere; }
+
+/* --- Slice B: templates page ----------------------------------------------- */
+.tpl-toolbar { flex-wrap: wrap; }
+.tpl-export-links { display: inline-flex; gap: var(--pad); }
+.tpl-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.tpl-list .card { margin-bottom: 0; }
+.tpl-card h3 { margin: 0; }
+.tpl-badges { display: inline-flex; gap: 0.375rem; flex-wrap: wrap; }
+.tpl-meta { margin-top: 0.25rem; }
+.tpl-actions { display: flex; flex-wrap: wrap; gap: var(--gap); margin-top: var(--gap); align-items: center; }
+.tpl-actions form { display: inline-flex; }
+
+/* --- Slice B: honest first-run onboarding ---------------------------------- */
+.onboarding h2 { margin-top: 0; }
+.onboarding-steps { padding-left: 1.25rem; margin: var(--gap) 0; font-family: var(--font-dense); }
+.onboarding-steps li { margin-bottom: var(--gap); }
+.onboarding-status { border-top: 0.0625rem solid var(--border); padding-top: var(--gap); }
+.onboarding-status p { margin-bottom: 0.375rem; }
+.back-link { display: block; text-align: center; }
+
+/* --- Slice B: breakpoints (rem, so the kit font scale widens them too) ---- */
+@media (min-width: 40rem) {
+  :root { --page-max: 38rem; }
+}
+@media (min-width: 60rem) {
+  :root { --page-max: 96rem; }
+  .session-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    gap: var(--pad);
+    align-items: start;
+  }
+  .session-rail {
+    order: 0;
+    position: sticky;
+    top: var(--gap);
+    max-height: calc(100dvh - var(--gap) * 2);
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+  .session-main { order: 0; }
+  .takes-grid:not([data-layout="stack"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .takes-grid .take-content { -webkit-line-clamp: 16; }
+  .setup-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+  .tpl-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 85rem) {
+  .takes-grid:not([data-layout="stack"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* No :has() → the Raw toggle is dead; show the source instead of hiding it.
+   Kept last so source order cannot defeat it. */
+@supports not selector(:has(*)) {
+  .take-raw { display: block; }
+  .take-raw-toggle, .take-raw-label { display: none; }
+}
+
+} /* @layer yom-tool */

@@ -1,0 +1,77 @@
+# YOM Conference Room — panel and engine config example
+# Copy to config.yaml (gitignored) and edit.
+
+session:
+  anonymity_default: true
+  max_experts: 5
+  typical_experts: 3
+  max_rounds: 10
+  # combined | per_take — both must be supported by packet builder (SPEC open Q)
+  packet_format: combined
+  # Last N rounds are sent to experts in full; older rounds compress to kept
+  # counts + supervisor directives (D4).
+  verbatim_rounds: 2
+  # Per-expert call deadline in seconds. One hung provider must not stall the
+  # round — a timed-out expert yields a FAILED take and the round proceeds with
+  # the rest of the panel. Set 0 to disable (e.g. slow local models).
+  expert_timeout_s: 120
+
+panel:
+  # Seats are config-only; models via LiteLLM model strings — never hardcode in app code.
+  - seat: 1
+    alias: expert-1
+    model: openai/gpt-4o-mini
+  - seat: 2
+    alias: expert-2
+    model: anthropic/claude-sonnet-4-5
+  - seat: 3
+    alias: expert-3
+    model: xai/grok-3-mini
+
+# Gateway seats are chosen on the new-session screen, never named here.
+# Set opt_in_accepted after you have CONFERENCE_GATEWAY_URL and
+# CONFERENCE_GATEWAY_TOKEN. Until then the picker shows only the model rows.
+gateway:
+  opt_in_accepted: false
+
+# Optional. identity_packs adds extra strip patterns for one installation.
+# Leave the list empty. Extra prefix rules apply only when you name a pack. label_format is
+# copied onto each new session and can be changed there.
+anonymity:
+  identity_packs: []
+  label_format: "Seat {seat} · {name}"
+
+chair:
+  # null until appointed; or seat number
+  seat: null
+
+# Reach it like Yom Remote: home Wi-Fi directly, or Tailscale.
+# host 127.0.0.1 is this machine only. 0.0.0.0 and 0 listen on every interface.
+# CONFERENCE_HOST / CONFERENCE_PORT override this block.
+# A non-loopback bind is refused while CONFERENCE_AUTH_TOKEN is "change-me"
+# or shorter than 24 characters.
+server:
+  host: 127.0.0.1
+  port: 8080
+  # Only these peers may assert X-Forwarded-Proto, X-Forwarded-Host,
+  # X-Forwarded-For, X-Forwarded-Prefix, and X-YOM-Owner-Assertion.
+  # The TLS / fronting gateway on this machine is trusted. A phone is not.
+  trusted_proxies:
+    - 127.0.0.1
+    - "::1"
+  # Front-door gateway (optional). Set CONFERENCE_GATEWAY_ASSERTION_SECRET and
+  # optionally CONFERENCE_GATEWAY_PUBLIC_ORIGIN in the environment — see
+  # Without the secret, only prefix and owner-assertion headers are ignored.
+  # Signed-in browsers stay signed in this many seconds, including across a restart.
+  session_ttl_s: 604800
+  # One line per way in. `conference unlock-link` prints a one-tap URL for each.
+  # base_urls:
+  #   - http://203.0.113.10:8080
+  #   - https://conference.example.com:8793
+
+paths:
+  sessions_dir: sessions
+  # Minutes are not gitignored; review and exclude private output before staging.
+  artifacts_dir: logs/minutes
+  # Resource logs are gitignored.
+  resource_log_dir: logs/resources

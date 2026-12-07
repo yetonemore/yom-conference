@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}Conference{% endblock %}</title>
+  {# YOM design system kit v2 — the pinned copy under static/yom-ds/ (its
+     yom-ds.json names the kit version and the yetonemore/yom-remote commit it was
+     synced from; the kit lives in yom-themes/kit/ upstream). Order
+     matters: the scheme tokens, then the semantic tokens/scales, then boot.js,
+     and only then the tool's own style.css. boot.js is a classic script on
+     purpose — a module is deferred, and a deferred apply means one frame of
+     the wrong scheme. It reads the same 'yom-appearance' key the YOM app
+     writes, so a tool served through YOM Gateway on this origin inherits the saved
+     look. data-yom-theme-ids tells boot's cache validator this tool ships the
+     Classic theme only (the wider theme engine is a later adoption). #}
+  <link rel="stylesheet" href="{{ p('/static/yom-ds/schemes.css') }}">
+  <link rel="stylesheet" href="{{ p('/static/yom-ds/yom-ds.css') }}">
+  <script src="{{ p('/static/yom-ds/boot.js') }}" data-yom-theme-ids="classic"></script>
+  <link rel="stylesheet" href="{{ p('/static/style.css') }}">
+  <!-- htmx 1.9.12 self-hosted (BL-014: no external asset hosts, offline/ARM VM safe) -->
+  <script src="{{ p('/static/htmx.min.js') }}" defer></script>
+  <script type="module" src="{{ p('/static/appearance-sheet.js') }}" defer></script>
+  <script src="{{ p('/static/ui.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="app-bar">
+    <h1 class="app-title">{% block heading %}Conference{% endblock %}</h1>
+    <nav class="app-nav" aria-label="Sections">
+      <a href="{{ p('/') }}">Sessions</a>
+      <a href="{{ p('/templates') }}">Templates</a>
+    </nav>
+    <button type="button" class="icon-btn" id="btn-appearance"
+            aria-haspopup="dialog" aria-label="Appearance" title="Appearance">⚙&#xFE0E;</button>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {# Appearance sheet. Outside #session-body, so an htmx swap cannot drop it.
+     The scheme options are server-rendered (kit order, kit ids) rather than
+     built by script: tests/test_yom_ds.py fails if this list drifts from
+     SCHEMES in static/yom-ds/appearance.js. Applying a choice needs JS. #}
+  {% set schemes = [
+    ('dark', 'Dark'), ('light', 'Light'), ('dracula', 'Dracula'), ('nord', 'Nord'),
+    ('solarized', 'Solarized'), ('phosphor', 'Phosphor'), ('amber', 'Amber'),
+    ('xt', 'IBM XT'), ('gruvbox', 'Gruvbox'), ('catppuccin', 'Catppuccin'),
+    ('tokyo-night', 'Tokyo Night'), ('monokai', 'Monokai'), ('one-dark', 'One Dark'),
+    ('rose-pine', 'Rosé Pine'),
+  ] %}
+  <dialog id="dlg-appearance" class="sheet" aria-label="Appearance">
+    <form method="dialog" class="sheet-body" id="appearance-form">
+      <h2>Appearance</h2>
+
+      <label class="field" for="appearance-theme">Theme
+        <select name="theme" id="appearance-theme">
+          <option value="classic">Classic</option>
+        </select>
+      </label>
+
+      <fieldset class="field">
+        <legend id="scheme-legend">Colour scheme</legend>
+        <div class="scheme-grid" id="scheme-grid" role="radiogroup" aria-labelledby="scheme-legend">
+          {% for id, name in schemes %}
+          <label class="scheme-opt" data-scheme="{{ id }}">
+            <input type="radio" name="scheme" value="{{ id }}"{% if id == 'dark' %} checked{% endif %}>
+            <span class="swatch" aria-hidden="true"></span>
+            <span class="scheme-name">{{ name }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <label class="field" for="appearance-font">Font size <output id="font-out" for="appearance-font">16 px</output>
+        <input type="range" name="font" id="appearance-font" min="14" max="22" step="1" value="16">
+      </label>
+
+      <fieldset class="field">
+        <legend id="density-legend">Density</legend>
+        <div class="seg" role="radiogroup" aria-labelledby="density-legend">
+          <label><input type="radio" name="density" value="compact"> Compact</label>
+          <label><input type="radio" name="density" value="default" checked> Default</label>
+          <label><input type="radio" name="density" value="comfortable"> Comfortable</label>
+        </div>
+      </fieldset>
+
+      <div class="sheet-actions">
+        <button type="submit" class="btn">Done</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

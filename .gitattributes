@@ -1,0 +1,20 @@
+* text=eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# Vendored YOM kit and its manifest. Windows checkout must stay LF so the
+# pinned hashes in yom-ds.json match the bytes on disk.
+src/conference_engine/web/static/yom-ds/*.css text eol=lf
+src/conference_engine/web/static/yom-ds/*.js text eol=lf
+src/conference_engine/web/static/yom-ds/*.svg text eol=lf
+src/conference_engine/web/static/yom-ds/*.json text eol=lf
+src/conference_engine/web/static/yom-ds/*.png binary

@@ -1,0 +1,325 @@
+/* YOM color schemes — 14 palettes, colors only. Provenance: copied verbatim
+   from yetonemore/yom-remote (yom-themes kit schemes.css),
+   wrapped in @layer yom-scheme for the theme engine (design section 5).
+   Generated from the hosted palettes.
+   This copy is the source of truth for YOM tools from engine v1 on. */
+@layer yom-scheme {
+  /* GENERATED from the hosted palettes. Do not edit by hand. */
+
+  :root, [data-scheme="dark"] {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #242836;
+    --border: #2e3342;
+    --text: #e8eaed;
+    --text-dim: #9aa0a6;
+    --accent: #6c9eff;
+    --accent-tap: #4a7de0;
+    --accent-fg: #fff;
+    --on-accent: #000;
+    --inline-code-bg: #6695f0;
+    --green: #4caf50;
+    --green-fg: #0f1117; /* tuned to 6.79:1 on --green (hosted: #fff, 2.78:1) */
+    --red: #ef5350;
+    --orange: #ffa726;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #0a0c10;
+    --link: #5ec8ff;
+    --date: #d4a0ff;
+    --file: #e6c07b;
+  }
+  [data-scheme="light"] {
+    --accent-fg: #fff;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #3f72d7;
+    --green-fg: #fff;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface2: #eceef2;
+    --border: #d7dae2;
+    --text: #1c1e26;
+    --accent: #3b6fd6;
+    --accent-tap: #2f5cb8;
+    --green: #2e9e44;
+    --red: #d64545;
+    --orange: #e08a00;
+    --date: #8250df;
+    --file: #9a6700;
+    --code-bg: rgba(15, 23, 42, 0.08);
+    --pre-bg: #eef0f4;
+    --text-dim: #626b7f; /* tuned to 4.5:1 (hosted: #667085) */
+    --link: #0967d6; /* tuned to 4.5:1 (hosted: #0969da) */
+    /* --warning is --orange elsewhere; on this palette that measured 2.49:1 on
+       --bg and 2.69:1 on --surface, under the 3:1 floor for a fill or a glyph.
+       Only the semantic token is tuned, so --orange keeps its identity. */
+    --warning: #a86800; /* 4.20:1 on --bg, 4.54:1 on --surface */
+  }
+  [data-scheme="dracula"] {
+    --bg: #282a36;
+    --surface: #313442;
+    --surface2: #3b3e4f;
+    --border: #44475a;
+    --text: #f8f8f2;
+    --accent: #bd93f9;
+    --accent-tap: #a97ce8;
+    --accent-fg: #21222c;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #b48ced;
+    --green: #50fa7b;
+    --green-fg: #16351f;
+    --red: #ff5555;
+    --orange: #ffb86c;
+    --link: #8be9fd;
+    --date: #ff79c6;
+    --file: #f1fa8c;
+    --code-bg: rgba(0, 0, 0, 0.35);
+    --pre-bg: #1e2029;
+    --text-dim: #a3a9c5; /* tuned to 4.5:1 (hosted: #8b93b8) */
+  }
+  [data-scheme="nord"] {
+    --accent-fg: #eceff4;
+    --on-accent: #000;
+    --inline-code-bg: #5879a2;
+    --bg: #2e3440;
+    --surface: #3b4252;
+    --surface2: #434c5e;
+    --border: #4c566a;
+    --text: #eceff4;
+    --accent: #5e81ac;
+    --accent-tap: #4c6a91;
+    --green: #a3be8c;
+    --green-fg: #2e3440;
+    --red: #bf616a;
+    --orange: #d08770;
+    --date: #b48ead;
+    --file: #ebcb8b;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #272c37;
+    --text-dim: #b5bccc; /* tuned to 4.5:1 (hosted: #aab2c4) */
+    --link: #8fc4d3; /* tuned to 4.5:1 (hosted: #88c0d0) */
+  }
+  [data-scheme="solarized"] {
+    --accent-fg: #fdf6e3;
+    --on-accent: #000;
+    --inline-code-bg: #2483c5;
+    --green-fg: #073642;
+    --bg: #fdf6e3;
+    --surface: #eee8d5;
+    --surface2: #e6dfc8;
+    --border: #d6cdb2;
+    --text: #073642;
+    --accent: #268bd2;
+    --accent-tap: #1f76b3;
+    --green: #859900;
+    --red: #dc322f;
+    --orange: #cb4b16;
+    --date: #6c71c4;
+    --file: #b58900;
+    --code-bg: rgba(0, 0, 0, 0.07);
+    --pre-bg: #f5efdc;
+    --text-dim: #496670; /* tuned to 4.5:1 (hosted: #657b83) */
+    --link: #1c679b; /* tuned to 4.5:1 (hosted: #268bd2) */
+    /* --success is --green elsewhere; on this palette that measured 2.97:1 on
+       --bg and 2.62:1 on --surface, under the 3:1 floor for a fill or a glyph.
+       Only the semantic token is tuned, so --green keeps its identity. */
+    --success: #6a7a00; /* 4.40:1 on --bg, 3.88:1 on --surface */
+  }
+  [data-scheme="phosphor"] {
+    --bg: #050a05;
+    --surface: #0a140a;
+    --surface2: #122212;
+    --border: #1e3b1e;
+    --text: #33ff33;
+    --accent: #00ff66;
+    --accent-tap: #00cc52;
+    --accent-fg: #050a05;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #00f060;
+    --green: #33ff33;
+    --green-fg: #050a05;
+    --red: #a3ffa3;
+    --orange: #26d926;
+    --link: #7affc8;
+    --date: #c8ff7a;
+    --file: #e8ffaa;
+    --code-bg: rgba(0, 255, 51, 0.08);
+    --pre-bg: #030603;
+    --text-dim: #1b9b1b; /* tuned to 4.5:1 (hosted: #1b991b) */
+  }
+  [data-scheme="amber"] {
+    --bg: #0d0800;
+    --surface: #1a1000;
+    --surface2: #291a00;
+    --border: #422b00;
+    --text: #ffb000;
+    --accent: #ffc433;
+    --accent-tap: #e6ab19;
+    --accent-fg: #0d0800;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #f0b930;
+    --green: #ffb000;
+    --green-fg: #0d0800;
+    --red: #ffebad;
+    --orange: #e69500;
+    --link: #ffe9a0;
+    --date: #ff7a18;
+    --file: #ffd24d;
+    --code-bg: rgba(255, 176, 0, 0.08);
+    --pre-bg: #050300;
+    --text-dim: #b17b00; /* tuned to 4.5:1 (hosted: #996a00) */
+  }
+  [data-scheme="xt"] {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #222222;
+    --border: #383838;
+    --text: #f0f0f0;
+    --accent: #ffffff;
+    --accent-tap: #cccccc;
+    --accent-fg: #000000;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #f0f0f0;
+    --green: #ffffff;
+    --green-fg: #000000;
+    --red: #aaaaaa;
+    --orange: #cccccc;
+    --link: #ffffff;
+    --date: #9a9a9a;
+    --file: #d0d0d0;
+    --code-bg: rgba(255, 255, 255, 0.08);
+    --pre-bg: #050505;
+    --text-dim: #8a8a8a; /* tuned to 4.5:1 (hosted: #888888) */
+  }
+  [data-scheme="gruvbox"] {
+    --bg: #282828;
+    --surface: #3c3836;
+    --surface2: #504945;
+    --border: #665c54;
+    --text: #ebdbb2;
+    --accent: #83a598;
+    --accent-tap: #458588;
+    --accent-fg: #282828;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #7e9e91;
+    --green: #b8bb26;
+    --green-fg: #282828;
+    --red: #fb4934;
+    --orange: #fe8019;
+    --date: #d3869b;
+    --file: #fabd2f;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #1d2021;
+    --text-dim: #c8b99a; /* tuned to 4.5:1 (hosted: #a89984) */
+    --link: #a8c0b7; /* tuned to 4.5:1 (hosted: #83a598) */
+  }
+  [data-scheme="catppuccin"] {
+    --bg: #1e1e2e;
+    --surface: #313244;
+    --surface2: #45475a;
+    --border: #585b70;
+    --text: #cdd6f4;
+    --accent: #cba6f7;
+    --accent-tap: #b4befe;
+    --accent-fg: #1e1e2e;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #c19eeb;
+    --green: #a6e3a1;
+    --green-fg: #1e1e2e;
+    --red: #f38ba8;
+    --orange: #fab387;
+    --date: #cba6f7;
+    --file: #f9e2af;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #181825;
+    --text-dim: #afb6d2; /* tuned to 4.5:1 (hosted: #a6adc8) */
+    --link: #90b8fa; /* tuned to 4.5:1 (hosted: #89b4fa) */
+  }
+  [data-scheme="tokyo-night"] {
+    --bg: #1a1b26;
+    --surface: #24283b;
+    --surface2: #2f354f;
+    --border: #414868;
+    --text: #c0caf5;
+    --accent: #7aa2f7;
+    --accent-tap: #3d59a1;
+    --accent-fg: #1a1b26;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #749aea;
+    --green: #9ece6a;
+    --green-fg: #1a1b26;
+    --red: #f7768e;
+    --orange: #ff9e64;
+    --link: #7dcfff;
+    --date: #bb9af7;
+    --file: #e0af68;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #16161e;
+    --text-dim: #8f9cda; /* tuned to 4.5:1 (hosted: #7a88cf) */
+  }
+  [data-scheme="monokai"] {
+    --bg: #272822;
+    --surface: #3e3d32;
+    --surface2: #49483e;
+    --border: #75715e;
+    --text: #f8f8f2;
+    --accent: #66d9ef;
+    --accent-tap: #389ab4;
+    --accent-fg: #272822;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #62cee3;
+    --green: #a6e22e;
+    --green-fg: #272822;
+    --red: #f92672;
+    --orange: #fd971f;
+    --link: #66d9ef;
+    --date: #ae81ff;
+    --file: #e6db74;
+    --code-bg: rgba(0, 0, 0, 0.35);
+    --pre-bg: #1e1f1c;
+    --text-dim: #bbb6a1; /* tuned to 4.5:1 (hosted: #a59f85) */
+  }
+  [data-scheme="one-dark"] {
+    --bg: #282c34;
+    --surface: #31353f;
+    --surface2: #3e4451;
+    --border: #4b5263;
+    --text: #abb2bf;
+    --accent: #61afef;
+    --accent-tap: #4b82c3;
+    --accent-fg: #282c34;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #5ea7e4;
+    --green: #98c379;
+    --green-fg: #282c34;
+    --red: #e06c75;
+    --orange: #d19a66;
+    --date: #c678dd;
+    --file: #e5c07b;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #21252b;
+    --text-dim: #abb2bf; /* tuned to 4.5:1 (hosted: #5c6370) */
+    --link: #71b7f1; /* tuned to 4.5:1 (hosted: #61afef) */
+  }
+  [data-scheme="rose-pine"] {
+    --bg: #191724;
+    --surface: #1f1d2e;
+    --surface2: #26233a;
+    --border: #403c58;
+    --text: #e0def4;
+    --text-dim: #908caa;
+    --accent: #c4a7e7;
+    --accent-tap: #907aa9;
+    --accent-fg: #191724;
+    --on-accent: var(--accent-fg);
+    --inline-code-bg: #ba9edb;
+    --green: #9ccfd8;
+    --green-fg: #191724;
+    --red: #eb6f92;
+    --orange: #f6c177;
+    --link: #9ccfd8;
+    --date: #c4a7e7;
+    --file: #f6c177;
+    --code-bg: rgba(0, 0, 0, 0.3);
+    --pre-bg: #16141f;
+  }
+}

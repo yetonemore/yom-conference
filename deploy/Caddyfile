@@ -1,0 +1,34 @@
+# Caddy — automatic HTTPS for the Conference engine.
+#
+# Keep the engine on loopback; Caddy terminates HTTPS.
+#
+# Usage:
+#   sudo apt-get install -y caddy            # or the official Caddy apt repo
+#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile   # edit the domain first
+#   sudo systemctl reload caddy
+#
+# Replace the domain with your real hostname (DNS A/AAAA must point here first).
+
+conference.example.com {
+    encode zstd gzip
+
+    # BL-026: baseline security headers. The UI is a single-purpose private
+    # tool — nothing here needs to be framed, sniffed, or to leak referrers to
+    # a provider dashboard.
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+
+    # The app trusts 127.0.0.1 to set X-Forwarded-Proto and X-Forwarded-Host.
+    # A phone on the LAN is not a trusted proxy.
+    reverse_proxy 127.0.0.1:8080
+}
+
+# Before enabling access logs, redact single-use code and legacy token query values; see deploy/README.md.
+
+# Alternative: direct HTTPS without a proxy — set CONFERENCE_TLS_CERTFILE /
+# CONFERENCE_TLS_KEYFILE in .env and `conference serve` binds TLS itself.

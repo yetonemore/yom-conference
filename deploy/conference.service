@@ -1,0 +1,31 @@
+[Unit]
+Description=YOM Conference Room (phone-first web UI)
+Documentation=file:///opt/conference/deploy/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=conference
+Group=conference
+WorkingDirectory=/opt/conference
+# Secrets (CONFERENCE_AUTH_TOKEN, provider keys, optional TG nudge) live here — never in git.
+EnvironmentFile=/opt/conference/.env
+# Bind address is CONFERENCE_HOST in /opt/conference/.env (default 127.0.0.1).
+# Set it to 0.0.0.0 to listen on home Wi-Fi and Tailscale. The process refuses
+# that bind while the access token is the default or shorter than 24 characters.
+# Caddy may still terminate HTTPS for the tailnet name (see deploy/README.md).
+ExecStart=/opt/conference/.venv/bin/python -m conference_engine serve
+Restart=on-failure
+RestartSec=3
+
+# --- Hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+# The engine only needs to write its own working tree (SQLite + logs/).
+ReadWritePaths=/opt/conference
+
+[Install]
+WantedBy=multi-user.target

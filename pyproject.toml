@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yom-conference"
+version = "0.1.0"
+description = "YOM Conference Room: human-gated multi-model brainstorm sessions"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "litellm>=1.109.1,<1.110.0",
+    "pyyaml>=6.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27.0",
+]
+
+[project.urls]
+Homepage = "https://yetonemore.com/conference-room/"
+Repository = "https://github.com/yetonemore/yom-conference"
+Gateway = "https://yetonemore.com/yom-gateway/"
+
+[project.optional-dependencies]
+# playwright==1.62.0 asks for Chromium revision 1234 (chromium_headless_shell-1234).
+# An unpinned dev install resolved to 1.65.2, which asks for revision 1255 and
+# failed the round test where that build is not cached. The 2026-11-24 review
+# passed the suite with this pin.
+dev = ["pytest>=8.0", "pytest-asyncio>=0.24.0", "httpx>=0.27.0", "playwright==1.62.0"]
+# Pure-Python + ARM-safe; optional terminal QR for `conference serve` phone handoff (BL-012)
+qr = ["qrcode>=7.4"]
+
+[project.scripts]
+conference = "conference_engine.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+conference_engine = ["identity_packs/*.yaml"]
