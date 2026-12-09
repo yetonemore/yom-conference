@@ -1,10 +1,10 @@
-# YOM Conference
+# Yet One More Conference Room
 
-**Developer Preview.** Repository: [`yom-conference`](https://github.com/yetonemore/yom-conference). This is an early public build of YOM Conference, part of [Yet One More](https://yetonemore.com/conference-room/). APIs, defaults, and the Gateway wire contract can still change. Do not point an untrusted network at it. Read [SECURITY.md](SECURITY.md) before you bind anything other than loopback.
+**Developer Preview.** Repository: [`yom-conference`](https://github.com/yetonemore/yom-conference). This is an early public build of Yet One More Conference Room, part of [Yet One More](https://yetonemore.com/conference-room/). APIs, defaults, and the Relay wire contract can still change. Do not point an untrusted network at it. Read [SECURITY.md](SECURITY.md) before you bind anything other than loopback.
 
-YOM Conference is a human-gated brainstorm room. Several models answer the same question in a structured round. You keep or drop each answer. The room writes markdown minutes. Nothing is sent to the next round until you say so.
+Yet One More Conference Room is a human-gated brainstorm room. Several models answer the same question in a structured round. You keep or drop each answer. The room writes markdown minutes. Nothing is sent to the next round until you say so.
 
-You can seat models you call directly (API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM). Gateway routes requests to eligible agent profiles running on connected YOM Remote machines — Grok, Claude, Qwen, Gemini, and the other agent CLIs those machines already run. Anonymity is optional and per session: it removes configured participant identities from the answers sent back to the panel, and you still see who wrote each answer. A chair seat can write a chair synthesis after you have curated the round.
+You can seat models you call directly (API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM). Yet One More Relay routes requests to eligible agent profiles running on connected Yet One More Remote machines — Grok, Claude, Qwen, Gemini, and the other agent CLIs those machines already run. Anonymity is optional and per session: it removes configured participant identities from the answers sent back to the panel, and you still see who wrote each answer. A chair seat can write a chair synthesis after you have curated the round.
 
 The phone page is the product. There is no separate app to install.
 
@@ -41,17 +41,17 @@ Open `http://127.0.0.1:8080`. Mock mode needs no API key. `pytest -q` runs the s
 |-----|------|
 | Mock | Development. No network calls. |
 | LiteLLM model rows in `config.yaml` | Your own API keys, OpenRouter, or a local OpenAI-compatible server. |
-| YOM Gateway | Gateway routes requests to eligible agent profiles running on connected YOM Remote machines, with optional room isolation. |
-| Relay | Paste a self-contained transcript into a web chat and paste the reply back. |
+| Yet One More Relay | Routes requests to eligible agent profiles running on connected Yet One More Remote machines, with optional room isolation. |
+| Paste-relay seat | Paste a self-contained transcript into a web chat and paste the reply back. |
 
-Gateway seats stay hidden until you set `gateway.opt_in_accepted: true` and provide `CONFERENCE_GATEWAY_URL` plus `CONFERENCE_GATEWAY_TOKEN`. The Gateway URL must be HTTPS.
+Relay hub seats stay hidden until you set `gateway.opt_in_accepted: true` and provide `CONFERENCE_GATEWAY_URL` plus `CONFERENCE_GATEWAY_TOKEN` (config and environment keys retain the historical `gateway` identifier). The Relay URL must be HTTPS.
 
-To publish the room behind the Gateway (one sign-in for the suite), bind Conference to loopback and follow [docs/GATEWAY-SERVICE-CONTRACT.md](docs/GATEWAY-SERVICE-CONTRACT.md).
+To publish the room behind Yet One More Relay (one sign-in for the suite), bind Conference Room to loopback and follow [docs/GATEWAY-SERVICE-CONTRACT.md](docs/GATEWAY-SERVICE-CONTRACT.md).
 
 ## Documentation
 
-- [docs/QUICK-INSTALL.md](docs/QUICK-INSTALL.md) — install, configure, run, put it behind the Gateway
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — sessions, seats, rounds, anonymity, the Gateway contract
+- [docs/QUICK-INSTALL.md](docs/QUICK-INSTALL.md) — install, configure, run, put it behind Yet One More Relay
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — sessions, seats, rounds, anonymity, the Relay service contract
 - [docs/PARTICIPANTS.md](docs/PARTICIPANTS.md) — participant model and room isolation
 - [docs/FAQ.md](docs/FAQ.md)
 - [SECURITY.md](SECURITY.md)
@@ -62,8 +62,8 @@ Product page: <https://yetonemore.com/conference-room/>
 
 Source: <https://github.com/yetonemore/yom-conference>
 
-Gateway (source held for security review): <https://yetonemore.com/yom-gateway/>
+Yet One More Relay (source held for security review): <https://yetonemore.com/yom-gateway/>
 
 ## Licence
 
-Apache-2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The YOM names and logos are brand marks of Nikita Yu and are not covered by Apache-2.0.
+Apache-2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

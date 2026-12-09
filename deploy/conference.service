@@ -1,5 +1,5 @@
 [Unit]
-Description=YOM Conference Room (phone-first web UI)
+Description=Yet One More Conference Room (phone-first web UI)
 Documentation=file:///opt/conference/deploy/README.md
 After=network-online.target
 Wants=network-online.target

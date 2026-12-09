@@ -1,6 +1,6 @@
 # Third-party notices
 
-YOM Conference Room is Apache-2.0. The pieces below are shipped in this
+Yet One More Conference Room is Apache-2.0. The pieces below are shipped in this
 tree under their own terms. Python packages in `requirements.txt` are
 installed from their projects and are not copied into this repository.
 
@@ -19,7 +19,7 @@ installed from their projects and are not copied into this repository.
 - Use: partial page updates. Every form still has a plain `method` and
   `action`, so the room works when JavaScript is off.
 
-## YOM design system kit
+## Design system kit (`yom-ds`)
 
 - Files: `src/conference_engine/web/static/yom-ds/`
 - Licence: Apache-2.0

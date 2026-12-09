@@ -1,4 +1,4 @@
-# YOM Conference Room — panel and engine config example
+# Yet One More Conference Room — panel and engine config example
 # Copy to config.yaml (gitignored) and edit.
 
 session:
@@ -45,7 +45,7 @@ chair:
   # null until appointed; or seat number
   seat: null
 
-# Reach it like YOM Remote: home Wi-Fi directly, or Tailscale.
+# Reach it like Yet One More Remote: home Wi-Fi directly, or Tailscale.
 # host 127.0.0.1 is this machine only. 0.0.0.0 and 0 listen on every interface.
 # CONFERENCE_HOST / CONFERENCE_PORT override this block.
 # A non-loopback bind is refused while CONFERENCE_AUTH_TOKEN is "change-me"

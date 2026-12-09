@@ -1,6 +1,6 @@
 # Architecture
 
-YOM Conference Room is a single Python process. It stores the live session in SQLite, talks to models through adapters, and writes markdown when a round is worth keeping. The browser is a small FastAPI app (HTMX, no build step). This document is the map. Seat kinds and room isolation are specified in [PARTICIPANTS.md](PARTICIPANTS.md). The front-door wire format is [GATEWAY-SERVICE-CONTRACT.md](GATEWAY-SERVICE-CONTRACT.md).
+Yet One More Conference Room is a single Python process. It stores the live session in SQLite, talks to models through adapters, and writes markdown when a round is worth keeping. The browser is a small FastAPI app (HTMX, no build step). This document is the map. Seat kinds and room isolation are specified in [PARTICIPANTS.md](PARTICIPANTS.md). The front-door wire format is [GATEWAY-SERVICE-CONTRACT.md](GATEWAY-SERVICE-CONTRACT.md).
 
 **Developer Preview.** Names below match this tree. A later release may split a package, not the ideas.
 
@@ -31,10 +31,10 @@ A seat is an `Expert`: a `kind` plus non-secret `options`. The round loop does n
 |------|------------------------|----------------|
 | `mock` | Shipped | Canned text. Tests and `conference demo`. |
 | `model` | Shipped | LiteLLM. API keys, OpenRouter, Ollama, LM Studio, llama.cpp, vLLM. |
-| `gateway` | Shipped, opt-in | HTTPS client to YOM Gateway control API. |
+| `gateway` | Shipped, opt-in | HTTPS client to Yet One More Relay control API (historical `gateway` key). |
 | `relay` | Shipped as a paste seat | You copy a self-contained transcript into a web chat and paste the reply back. |
 
-The room does not launch a model CLI itself. Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. Those machines supply the working folder and the permission mode. Conference only sends the packet and reads the text.
+The room does not launch a model CLI itself. Yet One More Relay routes requests to eligible agent profiles running on connected Yet One More Remote machines. Those machines supply the working folder and the permission mode. Conference Room only sends the packet and reads the text.
 
 Gateway calls:
 

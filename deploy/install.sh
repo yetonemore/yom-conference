@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the YOM Conference Room on Ubuntu.
+# Install the Yet One More Conference Room on Ubuntu.
 # Runs on a machine you choose.
 #
 # Deliberately minimal: system python3 + venv only —

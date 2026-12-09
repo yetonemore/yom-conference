@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "yom-conference"
 version = "0.1.0"
-description = "YOM Conference Room: human-gated multi-model brainstorm sessions"
+description = "Yet One More Conference Room: human-gated multi-model brainstorm sessions"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -22,7 +22,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://yetonemore.com/conference-room/"
 Repository = "https://github.com/yetonemore/yom-conference"
-Gateway = "https://yetonemore.com/yom-gateway/"
+Relay = "https://yetonemore.com/yom-gateway/"
 
 [project.optional-dependencies]
 # playwright==1.62.0 asks for Chromium revision 1234 (chromium_headless_shell-1234).

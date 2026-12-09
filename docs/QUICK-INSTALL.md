@@ -1,6 +1,6 @@
 # Quick install
 
-**Developer Preview.** These steps run YOM Conference (`yom-conference`) on one machine, first with mock seats, then with real models, then behind [YOM Gateway](https://yetonemore.com/yom-gateway/).
+**Developer Preview.** These steps run Yet One More Conference Room (`yom-conference`) on one machine, first with mock seats, then with real models, then behind [Yet One More Relay](https://yetonemore.com/yom-gateway/).
 
 [Product page](https://yetonemore.com/conference-room/) · [Source repository](https://github.com/yetonemore/yom-conference) · [Security](../SECURITY.md)
 
@@ -91,13 +91,13 @@ Plain HTTP does not mark the session cookie Secure. Put TLS in front before you 
 
 Set `CONFERENCE_PROVIDER_MODE=live` and add keys to `.env`. A local OpenAI-compatible server is still a `model` seat: set its `model` string and `options.api_base` in `config.yaml`. Model seats use `session.expert_timeout_s` (default 120 seconds) unless a per-seat timeout overrides it. Positive per-seat overrides are capped at 1200 seconds; non-positive engine or adapter values can disable the deadline. An enabled timeout produces a failed take without discarding the other answers.
 
-## 6. Connect through YOM Gateway
+## 6. Connect through Yet One More Relay
 
-Two different jobs. You can do either, or both.
+Two different jobs. You can do either, or both. (Configuration and environment variable names retain the historical `gateway` key.)
 
-### A. Gateway as a participant (seats)
+### A. Relay hub as a participant (seats)
 
-Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. Conference asks for a room-safe turn and waits. Models and agent CLIs do not run inside Gateway.
+Yet One More Relay routes requests to eligible agent profiles running on connected Yet One More Remote machines. Conference Room asks for a room-safe turn and waits. Models and agent CLIs do not run inside Relay.
 
 1. On the Gateway, create a client token with only read, dispatch, and stop.
 2. In `.env`:

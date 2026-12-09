@@ -1,6 +1,6 @@
 # Deploy
 
-**Developer Preview.** Generic Ubuntu layout for YOM Conference Room. The script uses the system
+**Developer Preview.** Generic Ubuntu layout for Yet One More Conference Room. The script uses the system
 Python and a virtualenv. It does not install conda, pyenv, or a browser.
 Use Python 3.11 for the tested dependency range, and install `rsync` before running the installer.
 
@@ -60,7 +60,7 @@ access token is not placed in a URL.
 `CONFERENCE_HOST=0.0.0.0` listens on every interface. The default
 `127.0.0.1` is this machine only. The unit file does not pin the host.
 
-## Behind YOM Gateway
+## Behind Yet One More Relay
 
 Bind Conference to loopback and let the Gateway proxy
 `/s/conference/`. Set `CONFERENCE_GATEWAY_ASSERTION_SECRET` to the shared

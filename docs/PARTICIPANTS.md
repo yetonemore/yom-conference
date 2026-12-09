@@ -1,10 +1,10 @@
 # Participants
 
-**Developer Preview.** How a seat joins a YOM Conference session (`yom-conference`). This note describes the adapters that ship now and the ones that are only planned. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current implementation.
+**Developer Preview.** How a seat joins a Yet One More Conference Room session (`yom-conference`). This note describes the adapters that ship now and the ones that are only planned. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current implementation.
 
 [Product page](https://yetonemore.com/conference-room/) · [Source repository](https://github.com/yetonemore/yom-conference)
 
-One participant interface. Every way of reaching a model is an adapter behind it. The round loop does not hard-code vendors. Conference keeps its own parallel round, the human keep/drop gate, chair synthesis, and the minutes. It imports nothing from YOM Remote, YOM Gateway, or YOMBot.
+One participant interface. Every way of reaching a model is an adapter behind it. The round loop does not hard-code vendors. Conference Room keeps its own parallel round, the human keep/drop gate, chair synthesis, and the minutes. It imports nothing from Yet One More Remote, Yet One More Relay, or Yet One More Bot.
 
 Nothing in the runtime assumes one operator's house style. Short role prefixes and pasted header blocks are absent from core code, defaults, the preamble, labels, and tests that define product behaviour. An installation may add them only as an **optional identity pack**: a preset data file, off by default, that adds extra strip patterns. The example pack ships as `example_prefixes` and stays off until `anonymity.identity_packs` names it.
 
@@ -14,12 +14,12 @@ Nothing in the runtime assumes one operator's house style. Short role prefixes a
 |------|--------|----------------|
 | `mock` | Supported | Canned text. Tests and `conference demo`. |
 | `model` | Supported | LiteLLM: your API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM. |
-| `gateway` | Supported, opt-in | HTTPS client. Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. |
+| `gateway` | Supported, opt-in | HTTPS client. Yet One More Relay routes requests to eligible agent profiles running on connected Yet One More Remote machines. |
 | `relay` | Supported | Manual paste. You copy a self-contained transcript into a web chat and paste the reply back. |
-| `remote` | Planned | A local YOM Remote with no Gateway. Not shipped. |
+| `remote` | Planned | A local Yet One More Remote with no Relay hub. Not shipped. |
 | `acp` | Planned | An ACP client. Not shipped. |
 | `a2a` | Planned | Remote agents. Not shipped. |
-| `yombot` | Planned | A YOMBot seat. Not shipped. |
+| `yombot` | Planned | A Yet One More Bot seat. Not shipped. |
 
 Not in this preview: automating a logged-in web chat, CAPTCHA or bot-detection work, storing consumer login tokens, any proxy where one person's plan serves others, MCP as a participant, and `litellm[proxy]` or other enterprise extras.
 
@@ -46,7 +46,7 @@ Live Gateway seats default to 10 minutes, and model seats to 120 seconds. Positi
 
 ## Gateway adapter
 
-Conference talks to Gateway over HTTPS. Gateway routes each request to an eligible agent profile on a connected YOM Remote machine. Conference does not run the model or the agent CLI itself.
+Conference Room talks to Yet One More Relay over HTTPS (adapter kind `gateway`). Relay routes each request to an eligible agent profile on a connected Yet One More Remote machine. Conference Room does not run the model or the agent CLI itself.
 
 - Dispatch with `POST /control/v1/dispatch`, always with `background: true`, and never a `conversation_id`, `notify_kind`, or `notify_target`. Each round uses a fresh dispatch id. A retry gets a new id.
 - Wait with `POST /control/v1/dispatch/wait`, long-poll, batched across seats, staying under the Gateway rate limit (30 requests a minute).
@@ -95,11 +95,11 @@ See [SECURITY.md](../SECURITY.md) for the trust boundaries and remaining limitat
 
 ## Room mode
 
-Isolation is YOM Remote's responsibility, not something this repository implements or certifies. Conference requests room mode and filters the picker using the Gateway's advertised capabilities. Conference has no CLI launcher and cannot independently prove the remote working folder or permission mode.
+Isolation is Yet One More Remote's responsibility, not something this repository implements or certifies. Conference Room requests room mode and filters the picker using Relay's advertised capabilities. Conference Room has no CLI launcher and cannot independently prove the remote working folder or permission mode.
 
-Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. Advertise `room_capable: true` only after you have checked that the profile uses an empty scratch working folder, a deny-class or read-only permission mode (never a bypass mode), user-level instruction files switched off, and no phone notification. Deny-class is not the same as "no tools": read-only tools may still run unless the profile removes them.
+Yet One More Relay routes requests to eligible agent profiles running on connected Yet One More Remote machines. Advertise `room_capable: true` only after you have checked that the profile uses an empty scratch working folder, a deny-class or read-only permission mode (never a bypass mode), user-level instruction files switched off, and no phone notification. Deny-class is not the same as "no tools": read-only tools may still run unless the profile removes them.
 
-Conference omits agent CLIs marked `room_capable: false` and relies on the listing's accuracy. If no connected agent advertises `room_capable`, the picker offers dedicated `room-*` profiles instead. There is no fixed count. Adding or retiring those profiles is a YOM Remote and Gateway operation.
+Conference Room omits agent CLIs marked `room_capable: false` and relies on the listing's accuracy. If no connected agent advertises `room_capable`, the picker offers dedicated `room-*` profiles instead. There is no fixed count. Adding or retiring those profiles is a Yet One More Remote and Relay operation.
 
 Before a live round, run a supervised dry round with a harmless question and a deliberate read attempt that must fail or be refused, and check that nothing notifies the phone. The local mock tests do not prove those remote properties.
 

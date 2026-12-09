@@ -1,4 +1,4 @@
-# YOM Conference Room. Ignores local secrets, runtime state, and bulk drops.
+# Yet One More Conference Room. Ignores local secrets, runtime state, and bulk drops.
 
 # Python
 .venv/
