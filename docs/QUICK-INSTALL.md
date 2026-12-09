@@ -1,6 +1,6 @@
 # Quick install
 
-**Developer Preview.** These steps run Conference Room (`yom-conference`) on one machine, first with mock seats, then with real models, then behind [YOM Gateway](https://yetonemore.com/yom-gateway/).
+**Developer Preview.** These steps run YOM Conference (`yom-conference`) on one machine, first with mock seats, then with real models, then behind [YOM Gateway](https://yetonemore.com/yom-gateway/).
 
 [Product page](https://yetonemore.com/conference-room/) · [Source repository](https://github.com/yetonemore/yom-conference) · [Security](../SECURITY.md)
 
@@ -97,7 +97,7 @@ Two different jobs. You can do either, or both.
 
 ### A. Gateway as a participant (seats)
 
-Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Conference asks for a room-safe turn and waits. Models and agent CLIs do not run inside Gateway.
+Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. Conference asks for a room-safe turn and waits. Models and agent CLIs do not run inside Gateway.
 
 1. On the Gateway, create a client token with only read, dispatch, and stop.
 2. In `.env`:

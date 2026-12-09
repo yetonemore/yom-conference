@@ -1,10 +1,10 @@
-# Conference Room
+# YOM Conference
 
-**Developer Preview.** Repository: [`yom-conference`](https://github.com/yetonemore/yom-conference). This is an early public build of Conference Room, part of [Yet One More](https://yetonemore.com/conference-room/). APIs, defaults, and the Gateway wire contract can still change. Do not point an untrusted network at it. Read [SECURITY.md](SECURITY.md) before you bind anything other than loopback.
+**Developer Preview.** Repository: [`yom-conference`](https://github.com/yetonemore/yom-conference). This is an early public build of YOM Conference, part of [Yet One More](https://yetonemore.com/conference-room/). APIs, defaults, and the Gateway wire contract can still change. Do not point an untrusted network at it. Read [SECURITY.md](SECURITY.md) before you bind anything other than loopback.
 
-Conference Room is a human-gated brainstorm room. Several models answer the same question in a structured round. You keep or drop each answer. The room writes markdown minutes. Nothing is sent to the next round until you say so.
+YOM Conference is a human-gated brainstorm room. Several models answer the same question in a structured round. You keep or drop each answer. The room writes markdown minutes. Nothing is sent to the next round until you say so.
 
-You can seat models you call directly (API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM). Gateway routes requests to eligible agent profiles running on connected Yom Remote machines — Grok, Claude, Qwen, Gemini, and the other agent CLIs those machines already run. Anonymity is optional and per session: it removes configured participant identities from the answers sent back to the panel, and you still see who wrote each answer. A chair seat can write a chair synthesis after you have curated the round.
+You can seat models you call directly (API keys, OpenRouter, or a local server such as Ollama, LM Studio, llama.cpp, or vLLM). Gateway routes requests to eligible agent profiles running on connected YOM Remote machines — Grok, Claude, Qwen, Gemini, and the other agent CLIs those machines already run. Anonymity is optional and per session: it removes configured participant identities from the answers sent back to the panel, and you still see who wrote each answer. A chair seat can write a chair synthesis after you have curated the round.
 
 The phone page is the product. There is no separate app to install.
 
@@ -41,7 +41,7 @@ Open `http://127.0.0.1:8080`. Mock mode needs no API key. `pytest -q` runs the s
 |-----|------|
 | Mock | Development. No network calls. |
 | LiteLLM model rows in `config.yaml` | Your own API keys, OpenRouter, or a local OpenAI-compatible server. |
-| YOM Gateway | Gateway routes requests to eligible agent profiles running on connected Yom Remote machines, with optional room isolation. |
+| YOM Gateway | Gateway routes requests to eligible agent profiles running on connected YOM Remote machines, with optional room isolation. |
 | Relay | Paste a self-contained transcript into a web chat and paste the reply back. |
 
 Gateway seats stay hidden until you set `gateway.opt_in_accepted: true` and provide `CONFERENCE_GATEWAY_URL` plus `CONFERENCE_GATEWAY_TOKEN`. The Gateway URL must be HTTPS.

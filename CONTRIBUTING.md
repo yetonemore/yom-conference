@@ -1,6 +1,6 @@
 # Contributing
 
-Conference Room (`yom-conference`) is a Developer Preview under Apache-2.0. Use Python 3.11. Issues and pull requests go to [yetonemore/yom-conference](https://github.com/yetonemore/yom-conference). Product context is on <https://yetonemore.com/conference-room/>.
+YOM Conference (`yom-conference`) is a Developer Preview under Apache-2.0. Use Python 3.11. Issues and pull requests go to [yetonemore/yom-conference](https://github.com/yetonemore/yom-conference). Product context is on <https://yetonemore.com/conference-room/>.
 
 ## Before you open a pull request
 

@@ -33,7 +33,7 @@ Do not file a public issue that contains a token, a Gateway client secret, a ses
 ## What this preview does not do
 
 - It does not authenticate more than one operator. Anyone who has the unlock token is the operator.
-- It does not sandbox a model CLI. Room isolation is Yom Remote's job. Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Conference refuses to treat a non-room-capable agent CLI as a room seat, and it does not pass a flag that skips permission prompts.
+- It does not sandbox a model CLI. Room isolation is YOM Remote's job. Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. Conference refuses to treat a non-room-capable agent CLI as a room seat, and it does not pass a flag that skips permission prompts.
 - It does not proxy one person's model subscription to other people. The Gateway token you create should be read, dispatch, and stop only, for your own Gateway.
 - It does not encrypt `sessions/` or `logs/` at rest. Those files contain the brainstorm. Protect the disk. `logs/minutes/` is not gitignored; review and exclude private output before staging.
 - It does not discover every secret in arbitrary prompts or replies. Anonymity strips identities, not all sensitive content. Never Send filtering depends on the operator's patterns and context tags.

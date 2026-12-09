@@ -34,7 +34,7 @@ A seat is an `Expert`: a `kind` plus non-secret `options`. The round loop does n
 | `gateway` | Shipped, opt-in | HTTPS client to YOM Gateway control API. |
 | `relay` | Shipped as a paste seat | You copy a self-contained transcript into a web chat and paste the reply back. |
 
-The room does not launch a model CLI itself. Gateway routes requests to eligible agent profiles running on connected Yom Remote machines. Those machines supply the working folder and the permission mode. Conference only sends the packet and reads the text.
+The room does not launch a model CLI itself. Gateway routes requests to eligible agent profiles running on connected YOM Remote machines. Those machines supply the working folder and the permission mode. Conference only sends the packet and reads the text.
 
 Gateway calls:
 
